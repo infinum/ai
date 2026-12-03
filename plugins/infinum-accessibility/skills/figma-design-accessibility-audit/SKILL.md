@@ -5,7 +5,9 @@ description: Figma Design Accessibility Audit. Audits Figma designs against the 
 
 # Figma Design Accessibility Audit
 
-Produces a new Figma file for a set of designs, with two pages:
+Offers two modes. A **full report** produces a new Figma file for a set of designs. A **quick audit** posts the design findings in chat, for designers doing an internal check while they work. Both use the same principles, criteria and owner rules. The quick audit has no dev notes and creates no file.
+
+The full report has two pages:
 
 1. **a11y design audit** - the Infinum checklist filled in, plus an "Issues found" frame of annotated screenshots. It links to the Infinum Accessibility Guidelines file instead of copying it.
 2. **Notes for developers** - everything that is dev-owned (alt text, ARIA, focus order, behaviour), with screenshots.
@@ -16,12 +18,15 @@ Always load `figma-use` before any `use_figma` call and pass `skillNames: "figma
 
 Ask once, in one message:
 
+- **Mode**: a **full report** (a new Figma file with the checklist, annotated issues and notes for developers) or a **quick audit** (findings posted in chat, design-owned issues only, no dev notes, no file). Quick audit is for an internal check while designing.
 - **Designs to audit**: Figma URL(s) of the file, page or section. Default scope is **every screen**, not a sample. Say how many frames you found and confirm.
 - **Platform(s)**: web / iOS / Android; desktop and mobile frames both.
 - **Component library**: in use or none (affects what is a design fix vs a dev fix).
 - **Project phase and any fixed constraint** (handoff, locked scope, compliance level).
-- **Output team/folder** for the new file (use `whoami` to list teams if unsure).
-- **Audit file name**. Default: `<Project> Designs Accessibility Audit`.
+- **Full report only. Where to place the new file in Figma**: which team and project or folder. Always ask; never pick a location yourself. If the user is unsure, use `whoami` to list their teams and plans and let them choose.
+- **Full report only. Audit file name**. Default: `<Project> Designs Accessibility Audit`.
+
+If the user chose **quick audit**, skip the location and file name, do Step 2, then follow "Quick audit output" below instead of Steps 1 and 3 to 5. Do not create a Figma file.
 
 Source files (user may swap for newer versions):
 - Infinum Accessibility Guidelines: file key `XHKlFNWIQAEU81KlhrtjJY`. Examples node `510:29462`, checklist template node `518:30382`. Example frames link as `…/Accessibility-Guidelines?node-id=3827-<id>`.
@@ -32,7 +37,7 @@ Before building anything, show a short checklist plan (the pages you will create
 ## Step 1: Plan and set up
 
 1. `create_session` for the guidelines file, the file to audit, and (after creating it) the new audit file.
-2. `create_new_file` for the audit file. Rename page 1 to `a11y design audit`. Add the page `Notes for developers`.
+2. `create_new_file` for the audit file, in the team and project or folder the user chose in Step 0. Rename page 1 to `a11y design audit`. Add the page `Notes for developers`.
 3. Read the checklist template (`get_metadata`, `get_design_context`, `get_screenshot`) and replicate its structure natively. Figma cannot copy nodes across files by API, so rebuild with the Plugin API. Import the status icon components with `importComponentByKeyAsync`.
 
 ## Step 2: Audit
@@ -90,7 +95,17 @@ One frame, 2200px wide, sections with rows `where | suggested spec | checklist i
 
 Sections 1-6 end with **Visual references**: cloned screenshots with blue dashed outlines and blue numbered markers plus a legend. Include screenshots wherever they help. Use real element names from the designs.
 
-## Step 6: Verify and report
+## Quick audit output (chat only)
+
+Use when the user chose a quick audit. Same audit as Step 2, same owner rules, same severity labels.
+
+- Design-owned issues only. Leave out dev-owned items and do not write dev notes. Mention in one line that dev-owned items were left out.
+- Lead with what is working, in a sentence or two.
+- Group findings by screen or flow. Each finding: the frame name as a link to the node, severity emoji (🔴 must fix, 🟠 should address, 🔵 consider; never 🟢), the guideline it relates to with a link to its example in the guidelines file, and one or two sentences on the issue and the fix.
+- No Figma file, no screenshots, no annotated cards, no full 60-criterion checklist. List the criteria you could not check from a static design in one line.
+- End with counts by severity, what you could not measure, and an offer to produce the full report. Remind that AI output needs human review.
+
+## Step 6: Verify and report (full report)
 
 - Count: 60 Point frames; every Point has at least one Finding.
 - Screenshot each column and each new frame; fix clipping, overlaps, stray nodes, bad link ranges.

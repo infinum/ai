@@ -2,6 +2,12 @@
 
 Audit Figma designs against the Infinum Accessibility Guidelines and produce a new Figma file with two pages. Use when the user asks for an accessibility audit, a11y review, WCAG check or DIR of Figma screens, or says "audit these designs", or mentions `/infinum-accessibility:figma-design-accessibility-audit`.
 
+## Where to run it
+
+Use the **Claude Code tab** in the Claude desktop app. The skill downloads screenshots from Figma with `curl`, and in the Claude Code tab that call runs on your own machine. In regular chat or Cowork it runs in a sandbox with a network allowlist, and the screenshot steps fail with a 403 ("no rule or network setting allows this host") until an org owner allows `www.figma.com` and `*.figma.com`.
+
+The quick audit mode (findings in chat, no file) works in either place, but the Figma connector must still be able to read your designs.
+
 ## Usage
 
 ```
@@ -10,7 +16,7 @@ Audit Figma designs against the Infinum Accessibility Guidelines and produce a n
 
 (Plugin-installed skills are namespaced as `/<plugin>:<skill>`.)
 
-The skill asks for the designs to audit (default: every screen), platform, component library, project phase and constraints, and where to create the audit file. It shows a short plan and waits for approval before building.
+The skill first asks whether you want a full report or a quick audit. A quick audit posts design-owned findings in chat, with no file and no dev notes, for an internal check while you design. For a full report it also asks for the designs to audit (default: every screen), platform, component library, project phase and constraints, and where to place the audit file in Figma. It shows a short plan and waits for approval before building.
 
 ## What it produces
 
