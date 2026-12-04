@@ -116,12 +116,13 @@ Do not commit a file to the repository only to link it from the PR.
 If some uploads fail, gh still creates (or updates) the PR or issue with the files that succeeded. It then **exits non-zero but prints the URL to stdout**.
 
 - Read stdout for a URL before you treat a non-zero exit as "nothing happened". **Do not re-run `gh pr create`** — that opens a second PR.
-- Add the missing files to the existing PR with `gh pr edit <number> --attach <file>` (or `gh issue edit`).
+- gh uploads the files in order, stops at the first failed upload, and names only that file. It does not try the files after it. Each referenced file that did not upload stays a local `./` path in the body, and each unreferenced one is missing.
+- Save the live body next to the media and attach each file that still has a `./` path, plus any unreferenced file that is missing: `gh pr view <number> --json body --jq .body > /tmp/pr-media-login-fix/live-body.md`, then `gh pr edit <number> --body-file /tmp/pr-media-login-fix/live-body.md --attach <file> …` (for an issue, `gh issue view` and `gh issue edit`). Without `--body-file`, gh resolves `./` paths against the working directory only, so the broken link stays and the file is appended at the end. Do not reuse `pr-body.md`: it puts back the local paths of the files that already uploaded.
 - If gh reports a permission or authentication error, show the user the error. Do not try to work around it.
 
 ## Reference
 
 - `gh pr create --help` (and the same for the other commands): the authoritative text for your installed version.
 - GitHub Docs: [Attaching files with GitHub CLI](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli).
-- gh source: [`internal/attachments/userasset.go`](https://github.com/cli/cli/blob/v2.105.0/internal/attachments/userasset.go) (file types and sizes), [`internal/attachments/references.go`](https://github.com/cli/cli/blob/v2.105.0/internal/attachments/references.go) (how body references are rewritten).
+- gh source: [`internal/attachments/userasset.go`](https://github.com/cli/cli/blob/v2.105.0/internal/attachments/userasset.go) (file types and sizes), [`internal/attachments/references.go`](https://github.com/cli/cli/blob/v2.105.0/internal/attachments/references.go) (how body references are rewritten), [`internal/attachments/attach.go`](https://github.com/cli/cli/blob/v2.105.0/internal/attachments/attach.go) (upload order and partial failure).
 - Release notes: [cli/cli v2.99.0](https://github.com/cli/cli/releases/tag/v2.99.0).
