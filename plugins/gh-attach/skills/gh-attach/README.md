@@ -16,7 +16,8 @@ The skill triggers on its own when an agent opens or edits a PR or issue (or com
 
 - Checks that the installed `gh` supports `--attach` (feature detection through `--help`). If not, the agent tells you to upgrade and does not use workarounds.
 - Has the agent look at each image before upload, because an upload publishes it to everyone who can see the PR or issue.
-- Shows how to attach with alt text, how to place images inside the body (for example a before/after table), and how video embeds.
+- Gives a full example of the main use case: a PR body with a before/after screenshot table and a screen recording, opened with `gh pr create --body-file … --attach …`.
+- Lists the file types and sizes gh accepts, and says what to do with other files (logs, PDFs, zips): inline text, convert, or add them in the browser.
 - Handles partial upload failures without opening a duplicate PR.
 
 ## When to use

@@ -1,6 +1,6 @@
 ---
 name: gh-attach
-description: GitHub CLI 2.99.0+ has a repeatable --attach flag that uploads local images and videos into pull request, issue, and comment bodies. Use when creating or editing a GitHub PR or issue, or commenting on one, with gh and there is a screenshot, before/after image, GIF, or screen recording to include — or when the user asks to add an image or video to a PR, issue, or comment. Prefer it over telling the user to drag files in through the browser, committing images to the repo just to link them, or calling undocumented upload endpoints. Not Cowork-ready — needs the local `gh` CLI and shell egress to github.com.
+description: GitHub CLI 2.99.0+ has a repeatable --attach flag that uploads local images and videos into pull request, issue, and comment bodies. Use when creating or editing a GitHub PR or issue, or commenting on one, with gh and there is a screenshot, before/after image, GIF, screen recording, or other file (log, PDF) to include — or when the user asks to add an image or video to a PR, issue, or comment. For images and videos, prefer it over telling the user to drag files in through the browser, committing images to the repo just to link them, or calling undocumented upload endpoints. Not Cowork-ready — needs the local `gh` CLI and shell egress to github.com.
 ---
 
 # Attach images and videos with `gh --attach`
@@ -31,22 +31,68 @@ Other limits:
 
 - **Host:** GitHub.com and GitHub Enterprise Cloud only. Not GitHub Enterprise Server.
 - **Access:** push access to the repository is required.
-- **Files:** images and videos only. Up to 50 files per command. The same file cannot be attached twice.
+- **Count:** up to 50 files per command. The same file cannot be attached twice.
+- **File types and sizes** (gh 2.105.0 source): images `png`, `jpg`/`jpeg`, `gif`, `webp`, `svg`, up to 10 MiB each. Videos `mp4`, `mov`, `webm`, up to 100 MiB each; the server can refuse smaller videos, depending on the account plan. gh refuses every other type (PDF, log, zip, CSV, HAR, …) and empty files before anything uploads. See [Other file types](#other-file-types).
 
 ## 2. Look at the file before you upload it
 
-An upload publishes the file to everyone who can see the PR or issue. Screenshots often catch tokens, emails, customer data, or other windows. View each image yourself before you attach it (most agents can read image files). If it shows something sensitive, stop and tell the user. Only attach files the user made or asked you to make, or that you made in this task.
+An upload publishes the file to everyone who can see the PR or issue, and it cannot be undone. Screenshots often catch tokens, emails, customer data, or other windows. View each image yourself before you attach it (most agents can read image files). If it shows something sensitive, stop and tell the user. Only attach files the user made or asked you to make, or that you made in this task.
 
-## 3. Use it
+## 3. Main use case: open a PR with screenshots and a screen recording
+
+Put the media and the PR body file in one directory **outside the repository's working tree**, so that the media is not committed by mistake. Reference each file in the body with a relative Markdown path, and pass each file with `--attach`. gh uploads the files and replaces each local path with the uploaded URL.
+
+**1. Write the body file** (`$MEDIA/pr-body.md`, next to the media):
+
+```markdown
+## Summary
+
+- Shows the server error message under the login form instead of a generic toast.
+
+## Screenshots
+
+| Before | After |
+|---|---|
+| ![Login form before the fix: generic error toast](./login-before.png) | ![Login form after the fix: error message under the password field](./login-after.png) |
+
+## Screen recording
+
+![Login flow after the fix](./login-flow.mp4)
+
+## Test plan
+
+- [ ] Log in with a wrong password and check the error message.
+```
+
+**2. Open the PR:**
 
 ```bash
-# Alt text follows '#'. Without it, gh uses the file name.
-gh pr create --title "Fix login error state" --body-file pr-body.md \
-  --attach './screenshots/login-before.png#Login form before the fix' \
-  --attach './screenshots/login-after.png#Login form after the fix'
+MEDIA=$(mktemp -d)   # copy or save the media here, and write pr-body.md here
+gh pr create --draft --title "Show the login error under the form" \
+  --body-file "$MEDIA/pr-body.md" \
+  --attach "$MEDIA/login-before.png" \
+  --attach "$MEDIA/login-after.png" \
+  --attach "$MEDIA/login-flow.mp4"
+```
 
-# Add media to an existing PR or issue (body is kept, media appended)
-gh pr edit 456 --attach ./demo.mp4
+Result: the two screenshots show in the table, and the video shows as a player under "Screen recording".
+
+Rules for the body:
+
+- **Paths.** gh resolves a relative path in a `--body-file` against **that file's directory** first, then the working directory, and matches it to an `--attach` file by absolute path. Absolute paths in both the body and `--attach` also work.
+- **Use Markdown, not HTML.** gh rewrites `![alt](path)` images, `[text](path)` links, and reference-style link definitions. HTML such as `<img src="./a.png" width="400">` is not one of these forms, so do not use it for local files. Paths inside code spans and code fences are left alone.
+- **Videos.** A video plays only when `![…](./file.mp4)` is the only content in its paragraph. Anywhere else, for example in a table cell or next to text, gh turns it into a plain link. Put each video in its own paragraph. A video cannot have alt text, and gh refuses a video embedded through a reference-style definition (`![demo][1]`).
+- **Images.** The alt text written in the body is kept. Write alt text that says what the screenshot shows, not only the file name.
+- **Not referenced.** gh appends any attached file that the body does not reference at the end of the body.
+- **Short interactions.** For a few seconds of UI motion, a `gif` shows inline like an image. For longer flows, use `mp4`.
+
+### Other commands
+
+When you do not write a body, use `#` to give alt text:
+
+```bash
+# Add media to an existing PR or issue (the body is kept and the media is appended)
+gh pr edit 456 --attach './after.png#Settings screen after the fix' --attach ./walkthrough.mp4
 
 # Comment with a repro screenshot
 gh issue comment 123 --attach './repro.png#Crash dialog after tapping Save'
@@ -54,26 +100,15 @@ gh issue comment 123 --attach './repro.png#Crash dialog after tapping Save'
 
 Quote each `--attach` value. Otherwise the shell splits alt text at spaces, and some shells (zsh with `extendedglob`) treat `#` as a glob character.
 
-### Place media inside the body
+### Other file types
 
-By default, gh appends attachments at the end. To put an image in a specific place, reference the local path in the body and also pass it with `--attach`. gh rewrites the reference to the uploaded URL:
+gh refuses files that are not in the list in step 1, for example PDF, log, zip, CSV or HAR files. Then:
 
-```markdown
-## Before / after
+- **Text** (logs, stack traces, config): put it in the body in a fenced code block. If it is long, put it in a `<details>` block. Remove secrets and personal data first.
+- **Convert** when a supported format shows the same thing: for example a screenshot of the relevant PDF page, or `ffmpeg -i demo.mkv demo.mp4` when `ffmpeg` is installed.
+- **Otherwise**, open the PR without the file and tell the user which file to drag into the PR description in the browser. The web editor accepts more file types than gh.
 
-| Before | After |
-|---|---|
-| ![Login form before the fix](./screenshots/login-before.png) | ![Login form after the fix](./screenshots/login-after.png) |
-```
-
-```bash
-gh pr create --title "…" --body-file pr-body.md \
-  --attach ./screenshots/login-before.png --attach ./screenshots/login-after.png
-```
-
-- Paths in a `--body-file` resolve relative to **that file's directory**, then the working directory. Write the body file in a place where the relative paths resolve, or use absolute paths in both the body and `--attach`.
-- When the body already references the file, the alt text written in the body is kept.
-- **Video:** no alt text is possible. A video renders as a player only when its reference is the only content in its paragraph. Otherwise it renders as a link. Put each video on its own line with blank lines around it.
+Do not commit a file to the repository only to link it from the PR.
 
 ## 4. Handle failures without duplicating the PR
 
@@ -86,5 +121,6 @@ If some uploads fail, gh still creates (or updates) the PR or issue with the fil
 ## Reference
 
 - `gh pr create --help` (and the same for the other commands): the authoritative text for your installed version.
-- GitHub Docs: [Attaching files with GitHub CLI](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli) — supported file types.
+- GitHub Docs: [Attaching files with GitHub CLI](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli).
+- gh source: [`internal/attachments/userasset.go`](https://github.com/cli/cli/blob/v2.105.0/internal/attachments/userasset.go) (file types and sizes), [`internal/attachments/references.go`](https://github.com/cli/cli/blob/v2.105.0/internal/attachments/references.go) (how body references are rewritten).
 - Release notes: [cli/cli v2.99.0](https://github.com/cli/cli/releases/tag/v2.99.0).
