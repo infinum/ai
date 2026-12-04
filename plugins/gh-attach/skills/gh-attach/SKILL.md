@@ -36,13 +36,15 @@ Other limits:
 
 ## 2. Look at the file before you upload it
 
-An upload publishes the file to everyone who can see the PR or issue, and it cannot be undone. Screenshots often catch tokens, emails, customer data, or other windows. View each image yourself before you attach it (most agents can read image files). If it shows something sensitive, stop and tell the user. Only attach files the user made or asked you to make, or that you made in this task.
+An upload publishes the file to everyone who can see the PR or issue, and it cannot be undone. Screenshots often catch tokens, emails, customer data, or other windows. View each image yourself before you attach it (most agents can read image files). If it shows something sensitive, stop and tell the user. Most agents cannot watch a video. Before you upload one, tell the user which video you will upload and ask them to confirm that it shows nothing sensitive, unless they gave it to you for this upload. Only attach files the user made or asked you to make, or that you made in this task.
 
 ## 3. Main use case: open a PR with screenshots and a screen recording
 
 Put the media and the PR body file in one directory **outside the repository's working tree**, so that the media is not committed by mistake. Reference each file in the body with a relative Markdown path, and pass each file with `--attach`. gh uploads the files and replaces each local path with the uploaded URL.
 
-**1. Write the body file** (`$MEDIA/pr-body.md`, next to the media):
+**1. Make the media directory.** Use your session's scratch directory, or create one with `mkdir -p` or `mktemp -d`. Write its **absolute path** literally in every later command. Shell variables (such as `MEDIA=$(mktemp -d)`) are usually lost between separate tool calls, and running `mktemp -d` again makes a new, empty directory. Save or copy the screenshots and the recording into this directory. The example uses `/tmp/pr-media-login-fix`.
+
+**2. Write the body file** (`/tmp/pr-media-login-fix/pr-body.md`, next to the media):
 
 ```markdown
 ## Summary
@@ -64,15 +66,14 @@ Put the media and the PR body file in one directory **outside the repository's w
 - [ ] Log in with a wrong password and check the error message.
 ```
 
-**2. Open the PR:**
+**3. Open the PR** from the repository, with the same absolute path:
 
 ```bash
-MEDIA=$(mktemp -d)   # copy or save the media here, and write pr-body.md here
 gh pr create --draft --title "Show the login error under the form" \
-  --body-file "$MEDIA/pr-body.md" \
-  --attach "$MEDIA/login-before.png" \
-  --attach "$MEDIA/login-after.png" \
-  --attach "$MEDIA/login-flow.mp4"
+  --body-file /tmp/pr-media-login-fix/pr-body.md \
+  --attach /tmp/pr-media-login-fix/login-before.png \
+  --attach /tmp/pr-media-login-fix/login-after.png \
+  --attach /tmp/pr-media-login-fix/login-flow.mp4
 ```
 
 Result: the two screenshots show in the table, and the video shows as a player under "Screen recording".
