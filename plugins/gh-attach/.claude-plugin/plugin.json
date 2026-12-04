@@ -1,0 +1,11 @@
+{
+  "name": "gh-attach",
+  "version": "1.0.0",
+  "description": "Tells agents that GitHub CLI 2.99.0+ can upload screenshots and screen recordings straight into pull requests, issues, and comments with the --attach flag, so they stop asking you to drag images in by hand.",
+  "keywords": [
+    "github",
+    "gh",
+    "pull-request",
+    "screenshots"
+  ]
+}
