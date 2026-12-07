@@ -1,7 +1,10 @@
 {
   "name": "infinum-accessibility",
   "version": "1.0.0",
-  "description": "Infinum accessibility audit toolkit in two parts: audit Figma designs against the Infinum Accessibility Guidelines (figma-design-accessibility-audit), then log findings in a web or mobile accessibility audit report and generate a VPAT/ACR (accessibility-audit-report).",
+  "description": "Infinum accessibility toolkit: audit Figma designs against the Infinum Accessibility Guidelines (figma-design-accessibility-audit), write internal QA issues as Productive tickets (accessibility-internal-qa), then log findings in a web or mobile accessibility audit report and generate a VPAT/ACR (accessibility-audit-report).",
+  "author": {
+    "name": "Kerrin Whipple"
+  },
   "keywords": [
     "accessibility",
     "a11y",
