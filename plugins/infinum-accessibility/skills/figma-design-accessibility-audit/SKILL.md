@@ -16,7 +16,7 @@ Always load `figma-use` before any `use_figma` call and pass `skillNames: "figma
 
 ## Step 0: Ask for inputs (do not assume)
 
-Ask once, in one message:
+Ask once, in one message. Begin that message with one line telling the user that when the audit of their frames is done, you will run a coverage check and suggest areas they may have overlooked or want to test, and that they can then add frames or states for a re-run.
 
 - **Mode**: a **full report** (a new Figma file with the checklist, annotated issues and notes for developers) or a **quick audit** (findings posted in chat, design-owned issues only, no dev notes, no file). Quick audit is for an internal check while designing.
 - **Designs to audit**: Figma URL(s) of the file, page or section. Default scope is **every screen**, not a sample. Say how many frames you found and confirm.
@@ -95,6 +95,16 @@ One frame, 2200px wide, sections with rows `where | suggested spec | checklist i
 
 Sections 1-6 end with **Visual references**: cloned screenshots with blue dashed outlines and blue numbered markers plus a legend. Include screenshots wherever they help. Use real element names from the designs.
 
+## Coverage check (both modes)
+
+After Step 2 and before building the file (full report) or writing the output (quick audit), review the frames and findings and think about what may have been overlooked. Show the result in chat. In a quick audit it is part of the output.
+
+- Base each suggestion on something in the file: a component with an issue whose other states are not designed (focus, error, disabled, loading, empty, selected), the same pattern used on frames that were not provided, flows the frames hint at but do not show (error and confirmation screens, modals, menus, onboarding), or related criteria that usually go with a finding.
+- Include things a static design cannot show that the designer should still specify or test once built: keyboard and focus order, screen reader names, reflow at 200% and 400% zoom, text scaling, reduced motion.
+- Keep it to a short grouped list of at most about ten items, each with one line on what to check and why. No generic checks unrelated to the file. If nothing stands out, say so.
+- These are suggestions, not findings. Never put them in the checklist, issue cards or counts, and do not mark any criterion from them.
+- Ask the designer whether they want to provide more frames or states and have you re-run the audit on them before you finish.
+
 ## Quick audit output (chat only)
 
 Use when the user chose a quick audit. Same audit as Step 2, same owner rules, same severity labels.
@@ -103,13 +113,14 @@ Use when the user chose a quick audit. Same audit as Step 2, same owner rules, s
 - Lead with what is working, in a sentence or two.
 - Group findings by screen or flow. Each finding: the frame name as a link to the node, severity emoji (🔴 must fix, 🟠 should address, 🔵 consider; never 🟢), the guideline it relates to with a link to its example in the guidelines file, and one or two sentences on the issue and the fix.
 - No Figma file, no screenshots, no annotated cards, no full 60-criterion checklist. List the criteria you could not check from a static design in one line.
-- End with counts by severity, what you could not measure, and an offer to produce the full report. Remind that AI output needs human review.
+- Include the coverage check above, then end with counts by severity, what you could not measure, and an offer to produce the full report. Remind that AI output needs human review.
 
 ## Step 6: Verify and report (full report)
 
 - Count: 60 Point frames; every Point has at least one Finding.
 - Screenshot each column and each new frame; fix clipping, overlaps, stray nodes, bad link ranges.
 - Return and keep node IDs. Remove any stray uploads.
+- Repeat the coverage check suggestions in the final message in one or two lines, so they are not lost.
 - Final message: link to the file, counts by severity, which pages exist, what you could not measure (photos as backgrounds, hover/focus behaviour, off-states), and anything needing human review. Remind that AI output must be reviewed before it reaches a client, and that claims about contrast are estimates where noted.
 
 If the `designer-toolkit:ux-writing` skill is installed, use it for the finding copy. It is optional; without it, keep each finding to one or two plain sentences.

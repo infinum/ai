@@ -21,6 +21,7 @@ Only document issues the auditor has actually reported, shown in a screenshot th
 
 ## Start: existing report or new one
 
+0. In your first message, tell the auditor: when you have finished testing, say "I'm done" and you will review the issues and screenshots and suggest areas they may have overlooked or want to test, before the conclusion and VPAT are written.
 1. Ask (AskUserQuestion) whether a report already exists and whether the product is web, mobile, or both. If a report exists, get the Google Doc link and work in that doc. If not, create one.
 2. For a new report, collect once: client, product name(s), version(s) or URL(s) per product and platform, reviewer name and contact, review completion date, test environments (devices and OS versions, or browsers), and test tools. Do not guess versions if a version field is ambiguous.
    Also ask what **programming language, framework or UI toolkit** each product is built with (for example HTML/CSS/JavaScript and a framework for web, Kotlin with Jetpack Compose or Views for Android, Swift with SwiftUI or UIKit for iOS, or a cross-platform framework such as Flutter or React Native). Use the answer to tailor every REMEDIATION to that technology, with concrete code-level steps. If the user does not know, tell them to ask a developer on the project, and say that until then the remediation will be technology-neutral and may need adapting. Never guess the technology.
@@ -75,6 +76,22 @@ Match the existing doc's fonts, colors, label styling and bullets by copying an 
 ## Screenshots
 
 Whenever the auditor sends a screenshot for an issue, always produce an annotated copy that circles the affected area, without asking. Use PIL: draw at 4x to 6x scale and downsample, magenta outlines on light backgrounds, yellow on dark. Circle only what is affected. Send the annotated copy back to the user. Insert annotated images into the SCREENSHOT cell only when the screenshot belongs to an issue; keep a list of annotated screenshots that have no issue yet and mention them when asked what is open.
+
+## Coverage check when the auditor says they are done
+
+When the auditor says the audit is done, or asks to finalize it (write the conclusion, generate the VPAT, or share the report), do this first, before writing the conclusion or VPAT:
+
+1. Review the issues and screenshots documented so far, plus the platforms, devices, browsers, assistive technologies and testing sections the auditor said they covered.
+2. Suggest, in chat only, areas the auditor may want to test or may have overlooked. Base every suggestion on something in the report or screenshots. Typical sources:
+   - The same pattern or component appearing on screens or pages that were not tested.
+   - Related states of a component that has an issue (focus, error, disabled, selected, loading, empty, expanded).
+   - A platform, browser, screen reader or setting checked for one issue but not the others (for example found with VoiceOver, not checked with TalkBack).
+   - A testing section left empty (screen reader, scanner, manual, exploratory) that the screenshots suggest is relevant.
+   - Related WCAG 2.2 criteria that usually go with a finding (for example a missing label suggests checking name, role and value, and form error identification).
+   - Flows the screenshots hint at but do not show (login, checkout, error and confirmation messages, modals, settings, onboarding).
+3. Keep it short: a grouped list of at most about ten items, each with one line on what to test and why the screenshots point to it. Do not list generic checks unrelated to what the report shows.
+4. These are prompts to test, not findings. Never add them to the report, counts, conformance table or conclusion, and never write them as issues unless the auditor tests them and reports a result. If the screenshots show no gaps, say so.
+5. Ask whether they want to test any of these first or continue to finalize. Do not finalize until they answer. Offer this check once per finalize request.
 
 ## Assessment conclusion
 

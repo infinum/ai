@@ -23,6 +23,10 @@ One plain-text ticket per issue, each in its own code block so it copies cleanly
 - **Remediation**, ending with a retest step
 - **WCAG reference** with the Understanding link
 
+## Coverage check
+
+When you say you are done, the skill reviews your issues and screenshots and suggests, in chat, areas you may have overlooked or want to test next (for example the same component on other pages, other states, or related criteria). These are prompts to test, not tickets.
+
 ## Adding tickets to Productive
 
 If you choose Productive, the skill asks you to connect the Productive connector if it is not connected, then asks:

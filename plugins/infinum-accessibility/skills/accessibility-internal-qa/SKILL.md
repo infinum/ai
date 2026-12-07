@@ -18,6 +18,8 @@ Takes accessibility issues the user found while QA-ing a project and writes each
 
 ## Start
 
+In your first message, tell the user: when they have reported everything, they can say "I'm done" and you will review the issues and screenshots and suggest areas they may have overlooked or want to test, before anything is added to Productive.
+
 If the user has not given them, ask once, in one message:
 
 1. **What you found**: a description or screenshots of each issue. Several issues at once is fine.
@@ -101,6 +103,15 @@ Never create anything in Productive before the user has chosen Productive and co
 7. **Screenshots.** Do not upload images through the connector. Remind the user to attach each annotated screenshot to its task in Productive themselves.
 
 The copy-paste version stays available in chat either way. If anything in the Productive flow fails (connector missing, project or person not found, creation error), fall back to the copy-paste tickets already in chat and say what failed.
+
+## Coverage check when the user says they are done
+
+When the user says they are done reporting issues, and before adding anything to Productive, review the issues and screenshots from this session and suggest areas they may want to test or may have overlooked.
+
+- Show it in chat only, as a short grouped list of at most about ten items. Each item is one line on what to test and why the issues or screenshots point to it.
+- Base every suggestion on something reported in this session: the same component or pattern on pages not checked, other states of a component with an issue (focus, error, disabled, loading, empty, expanded), a method or assistive technology used for one issue but not tried for the others, related WCAG 2.2 criteria that usually go with a finding, or flows the screenshots hint at but do not show. Skip generic checks unrelated to what was reported. If nothing stands out, say so.
+- These are prompts to test, not issues. Never write a ticket for one, or add it to Productive, unless the user tests it and reports a result.
+- Ask whether they want to test any of these first or continue. If they report more issues, write those tickets and offer this check again once they say they are done. Offer it once per finish.
 
 ## Follow-ups
 
