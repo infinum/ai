@@ -16,7 +16,7 @@ The skill asks whether a report already exists and whether the product is web, m
 2. **Logging issues** — the auditor describes each issue in plain language; the skill turns it into the report's issue template and keeps the severity list, conformance table, counts, and issue numbering in sync.
 3. **Screenshots** — each screenshot sent for an issue gets an annotated copy that circles the affected area.
 4. **Assessment conclusion** — a short prose summary of themes, strengths, and what needs fixing, with no counts and no specific issues.
-5. **VPAT/ACR** — on request, asks which standards the VPAT must cover (WCAG 2.x, Revised Section 508, EN 301 549, or any mix), which WCAG version and levels, and which product types are in scope. It copies the VPAT 2.5Rev template, deletes the sections and cross-references that do not apply, and fills the rest from the audit's conformance table.
+5. **VPAT/ACR** — on request, asks which standards the VPAT must cover (WCAG 2.x, Revised Section 508, EN 301 549, or any mix), which WCAG version and levels, and which product types are in scope. It copies the VPAT 2.5Rev template, deletes the sections and cross-references that do not apply, and fills the rest from the audit's conformance table. The skill asks at the start whether you want a VPAT. If you do, it reminds you now and then during testing to tell it what the app does well, and uses those notes, together with the failures, in the VPAT's reasons for each rating.
 
 The skill never invents findings: it only documents issues the auditor reported, showed, or confirmed in testing.
 
