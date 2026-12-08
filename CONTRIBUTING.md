@@ -397,6 +397,8 @@ Detected client config paths:
 
 The installer skips silently when a client's config file is absent.
 
+Claude Desktop only takes local servers, the ones it starts itself with a `command`. A remote server (`url`, no `command`) is skipped there with a warning on every launch, so the installer writes only a plugin's local servers to `claude_desktop_config.json`, removes remote entries it wrote on an earlier run, and names the skipped ones in its summary. Users add remote servers in Claude Desktop as connectors. Gemini CLI and Cursor get every server.
+
 **Other tools** (GitHub Copilot in VS Code, OpenCode, Antigravity, Codex CLI) are not auto-registered — each plugin's README should document how to point them at the plugin's MCP server manually. The plugin path the user needs is `~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/` (or the equivalent under `marketplaces/` for local-source plugins).
 
 ## Plugin runtime dependencies
