@@ -217,11 +217,17 @@ export async function registerPluginMcp({
 			const existing = await readJsonOrEmpty(client.configPath);
 			const owned = ownedNamesForClient(mcpRegistrations, client.name);
 			const { supported, unsupported } = serversForClient(resolved, client);
-			// Clean up unsupported entries an earlier run wrote. Only ours:
-			// removeServers keeps anything the installer doesn't own.
+			// Clean up unsupported entries an earlier run wrote. Only ours, and
+			// only while they are still remote: a user who rewrote one into a
+			// local bridge (e.g. `npx mcp-remote <url>`) keeps it.
 			const cleanup = removeServers(
 				existing,
-				unsupported.filter((name) => owned.has(name)),
+				unsupported.filter(
+					(name) =>
+						owned.has(name) &&
+						name in (existing?.mcpServers ?? {}) &&
+						!isLocalServer(existing.mcpServers[name]),
+				),
 				owned,
 			);
 			const merge = mergeServers(cleanup.config, supported, owned);

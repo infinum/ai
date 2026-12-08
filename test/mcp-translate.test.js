@@ -581,6 +581,37 @@ describe("registerPluginMcp (IO)", () => {
 			}
 		});
 
+		test("keeps an owned entry the user rewrote into a local bridge", async () => {
+			const origHome = process.env.HOME;
+			process.env.HOME = workDir;
+			try {
+				await setupFakePlugin({ mcpServers: { sa: LOCAL, productive: REMOTE } });
+				const configPath = join(workDir, "client-config.json");
+				const bridge = { command: "npx", args: ["mcp-remote", REMOTE.url] };
+				await writeFile(
+					configPath,
+					JSON.stringify({ mcpServers: { sa: LOCAL, productive: bridge } }),
+				);
+
+				const result = await registerPluginMcp(
+					opts(configPath, {
+						"test-marketplace/test-plugin": {
+							serverNames: ["sa", "productive"],
+							writtenTo: { Desktop: ["sa", "productive"] },
+						},
+					}),
+				);
+				assert.deepEqual(result.results[0].removed, []);
+				// No longer claimed, so later runs treat it as the user's.
+				assert.deepEqual(result.writtenTo.Desktop, ["sa"]);
+
+				const written = JSON.parse(await readFile(configPath, "utf8"));
+				assert.deepEqual(written.mcpServers.productive, bridge);
+			} finally {
+				process.env.HOME = origHome;
+			}
+		});
+
 		test("other clients still get remote servers", async () => {
 			const origHome = process.env.HOME;
 			process.env.HOME = workDir;
