@@ -69,7 +69,7 @@ Match the existing doc's fonts, colors, label styling and bullets by copying an 
 - Issue numbers are two digits, sequential in document order across all four sections. Whenever an issue is added, removed or moved, renumber everything: issue titles, severity list entries (re-sorted by number, hyperlinks pointing at the right headings), conformance table ISSUE LINKS, and any cross references.
 - On each add or remove, update: findings overview severity counts, the severity list, the conformance table (add the issue number to each WCAG criterion it maps to, update the # OF ISSUES count, move the criterion between conformance rows if the counts change the rating), and the conformance counts.
 - An issue that appears throughout the product counts as 5 or more instances, so its WCAG guideline goes under Does Not Support, and its # OF ISSUES cell says "Throughout" instead of a number.
-- Conformance counts: criteria with no issue are Supports unless they clearly do not apply (Not Applicable). Common Not Applicable for native apps: media criteria (1.2.x) if there is no media, 1.4.2 if no audio, 1.4.12, 2.4.1, 2.4.5, and 3.1.1/3.1.2 if English only. Keep the total equal to the number of criteria evaluated.
+- Conformance counts: criteria with no issue are Supports or Not Applicable, but only once the auditor has confirmed them (see "Draft the Supports and Not Applicable lists"). Never fill them in on your own. Common Not Applicable candidates for native apps, to propose and not to assume: media criteria (1.2.x) if there is no media, 1.4.2 if no audio, 1.4.12, 2.4.1, 2.4.5, and 3.1.1/3.1.2 if English only. Keep the total equal to the number of criteria evaluated.
 - When an issue is removed (for example the auditor decides it is not an issue), remove its table, its severity list line, its issue links, decrement the counts, and renumber.
 - Before saving a new finding, sanity check it against the threshold. Non-text contrast needs 3:1, body text 4.5:1, large text 3:1. If a reported ratio already passes, say so to the auditor before adding it.
 
@@ -103,6 +103,37 @@ When the auditor says the audit is done, or asks to finalize it (write the concl
 3. Keep it short: a grouped list of at most about ten items, each with one line on what to test and why the screenshots point to it. Do not list generic checks unrelated to what the report shows.
 4. These are prompts to test, not findings. Never add them to the report, counts, conformance table or conclusion, and never write them as issues unless the auditor tests them and reports a result. If the screenshots show no gaps, say so.
 5. Ask whether they want to test any of these first or continue to finalize. Do not finalize until they answer. Offer this check once per finalize request.
+
+When the auditor says "I'm done", run all three parts in this order, in chat, before the conclusion or VPAT: the gap check (A), the suggestions above (B), then the Supports and Not Applicable draft (C). Show A and B together in one message, then C once they have answered.
+
+### A. Gap check on the existing issues
+
+Go through every issue in the doc and report what is missing or inconsistent. Show it in chat as a short list grouped by issue number, and fix nothing until the auditor says so.
+
+- Empty or missing fields in the issue table: description, affected OS or browser or screen, severity, screenshot, remediation, WCAG reference.
+- Remediation with no retest step, or not tailored to the technology the auditor named.
+- WCAG references that look wrong or incomplete for the described problem, or an issue that probably maps to a second criterion. Ask, do not guess.
+- Severity that looks inconsistent with the impact described or with similar issues.
+- The same problem written up twice, or one issue that mixes different problems.
+- An issue in a testing section that does not match the method that found it.
+- Screenshots that were annotated but not placed in an issue, and issues that mention "See screenshots" with none.
+- Counts, severity list, issue links and conformance table that no longer match the issues, and issue numbering out of order.
+- Testing sections that are empty, or placeholder text left from the template.
+
+If everything is complete, say so in one line.
+
+### C. Draft the Supports and Not Applicable lists
+
+The conformance table has to cover every criterion evaluated, but you cannot know from the issues alone which untouched criteria the product supports and which do not apply. So draft the lists, ask, and only then write them to the doc.
+
+1. List every criterion evaluated (WCAG 2.2 A and AA for the audit, plus any others the report covers) that has no issue. Sort each into one of three groups, based only on what you know from the report, the screenshots, the auditor's answers and the "Things that work well" list:
+   - **Proposed Supports:** testing the auditor said they did, or strengths they named, that cover the criterion. Give the basis in a few words.
+   - **Proposed Not Applicable:** the product clearly lacks the feature (no video or audio, no time limits, English only, a native app for criteria that are web-only, no forms, and so on). Give the reason in a few words.
+   - **Need your answer:** you cannot tell, or the relevant testing was not done. Do not place these in Supports or Not Applicable.
+2. Ask the auditor to confirm. Present the three groups as short lists with criterion numbers and names, and ask about the product features you could not see (media, time limits, authentication, drag and drop, motion, and so on) so the "Need your answer" group can be resolved. They can move any criterion between groups.
+3. Write nothing to the doc until they have confirmed or corrected the lists. A criterion that is not confirmed stays out of Supports and Not Applicable and stays blank for them.
+4. After they confirm, add the confirmed criteria to the conformance table under Supports and Not Applicable, update the conformance counts so the total equals the number of criteria evaluated, and rewrite the assessment conclusion. Keep the confirmed lists for the VPAT: Supports with a short remark from the strengths list where one exists, Not Applicable with its reason.
+5. Say what was added and which criteria, if any, are still unconfirmed.
 
 ## Assessment conclusion
 
@@ -189,5 +220,5 @@ Do all deletions before filling anything. Work from the end of the document to t
 6. **Ratings come from the audit only:** Does Not Support or Partially Supports for criteria with documented issues, with remarks that summarize those real issues in one or two sentences without issue numbers. Where the "Things that work well" list has an entry for the same criterion, add it to the remark: for Partially Supports, say what works and what fails; for Supports, give the reason from the entry (what was checked and where). Use only entries the auditor gave you. For mobile, Not Applicable for media criteria, 1.4.12, 2.4.1 and 2.4.5 (remark: "This criterion is meant for websites") and for 504.x rows (empty remark); for web, evaluate those criteria normally. Map the other standards to the matching WCAG results:
    - Section 508: 302.x functional performance, 502.x interoperability, 503.2 user preferences.
    - EN 301 549: Clause 4.2.x functional performance statements follow the matching 302.x rows; the Clause 9 and Clause 11 rows follow the WCAG criterion they cite.
-7. **Rows with no documented issue** are left blank for the auditor to confirm, unless they say to treat them as Supports (then fill Supports with a short remark). Leave the Report Date blank.
+7. **Rows with no documented issue**: fill Supports and Not Applicable for the criteria the auditor confirmed in the Supports and Not Applicable draft (Supports with a short remark, Not Applicable with its reason). Leave the rest blank for the auditor to confirm, unless they say to treat them as Supports. Leave the Report Date blank.
 8. **Mechanics:** fill empty cells by inserting at the cell's start index (descending order), then apply bold to labels as needed. When deleting, a cell's last paragraph cannot be removed on its own: delete from the newline before it instead, and when every paragraph in a cell goes, delete the text and keep the final newline. Use `replaceAllText` for wording changes such as the edition name and the Yes/No answers.
