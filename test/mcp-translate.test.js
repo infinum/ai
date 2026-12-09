@@ -537,7 +537,9 @@ describe("registerPluginMcp (IO)", () => {
 						},
 					}),
 				);
-				assert.equal(result.results[0].status, "registered");
+				// `sa` was already current, so the merge is up to date; the
+				// removal is reported separately.
+				assert.equal(result.results[0].status, "up-to-date");
 				assert.deepEqual(result.results[0].removed, ["productive"]);
 				assert.deepEqual(result.writtenTo.Desktop, ["sa"]);
 
@@ -607,6 +609,66 @@ describe("registerPluginMcp (IO)", () => {
 
 				const written = JSON.parse(await readFile(configPath, "utf8"));
 				assert.deepEqual(written.mcpServers.productive, bridge);
+			} finally {
+				process.env.HOME = origHome;
+			}
+		});
+
+		test("keeps a same-named entry another plugin wrote", async () => {
+			const origHome = process.env.HOME;
+			process.env.HOME = workDir;
+			try {
+				await setupFakePlugin({ mcpServers: { search: REMOTE } });
+				const configPath = join(workDir, "client-config.json");
+				// A remote value, so only the ownership check keeps it.
+				const otherEntry = { type: "http", url: "https://other.example.com/mcp" };
+				await writeFile(
+					configPath,
+					JSON.stringify({ mcpServers: { search: otherEntry } }),
+				);
+				const before = await readFile(configPath, "utf8");
+
+				const result = await registerPluginMcp(
+					opts(configPath, {
+						"test-marketplace/other-plugin": {
+							serverNames: ["search"],
+							writtenTo: { Desktop: ["search"] },
+						},
+					}),
+				);
+				assert.deepEqual(result.results[0].removed, []);
+				assert.equal(await readFile(configPath, "utf8"), before);
+			} finally {
+				process.env.HOME = origHome;
+			}
+		});
+
+		test("removal alone does not hide a skipped conflict", async () => {
+			const origHome = process.env.HOME;
+			process.env.HOME = workDir;
+			try {
+				await setupFakePlugin({ mcpServers: { sa: LOCAL, productive: REMOTE } });
+				const configPath = join(workDir, "client-config.json");
+				const userSa = { command: "node", args: ["my-own-sa.js"] };
+				await writeFile(
+					configPath,
+					JSON.stringify({ mcpServers: { sa: userSa, productive: REMOTE } }),
+				);
+
+				const result = await registerPluginMcp(
+					opts(configPath, {
+						"test-marketplace/test-plugin": {
+							serverNames: ["sa", "productive"],
+							writtenTo: { Desktop: ["productive"] },
+						},
+					}),
+				);
+				assert.equal(result.results[0].status, "skipped-conflict");
+				assert.deepEqual(result.results[0].skipped, ["sa"]);
+				assert.deepEqual(result.results[0].removed, ["productive"]);
+
+				const written = JSON.parse(await readFile(configPath, "utf8"));
+				assert.deepEqual(written.mcpServers, { sa: userSa });
 			} finally {
 				process.env.HOME = origHome;
 			}

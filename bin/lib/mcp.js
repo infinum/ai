@@ -173,8 +173,9 @@ async function readJsonOrEmpty(path) {
 //     - results[i].unsupported: remote servers a local-only client can't
 //       take, so we didn't write them ("unsupported" when that is all of
 //       them).
-//     - results[i].removed: unsupported entries we had written on an
-//       earlier run and now removed.
+//     - results[i].removed: unsupported entries this plugin had written on
+//       an earlier run and now removed. An entry the user has since changed
+//       to a local server is kept. The status does not include removals.
 //     - writtenTo: { <clientName>: [<serverName>, ...] } — what we wrote in
 //       this run. The caller persists this into the manifest.
 // or:
@@ -200,6 +201,8 @@ export async function registerPluginMcp({
 	}
 
 	const resolved = buildResolvedServers(mcpConfig.mcpServers, pluginPath);
+	// Same key the installer uses for this plugin's manifest entry.
+	const registrationKey = `${marketplaceName}/${pluginName}`;
 	const serverNames = Object.keys(resolved);
 
 	const results = [];
@@ -217,37 +220,39 @@ export async function registerPluginMcp({
 			const existing = await readJsonOrEmpty(client.configPath);
 			const owned = ownedNamesForClient(mcpRegistrations, client.name);
 			const { supported, unsupported } = serversForClient(resolved, client);
-			// Clean up unsupported entries an earlier run wrote. Only ours, and
+			// Clean up unsupported entries an earlier run wrote. Only this
+			// plugin's own entries (another plugin can use the same name), and
 			// only while they are still remote: a user who rewrote one into a
 			// local bridge (e.g. `npx mcp-remote <url>`) keeps it.
-			const cleanup = removeServers(
-				existing,
-				unsupported.filter(
-					(name) =>
-						owned.has(name) &&
-						name in (existing?.mcpServers ?? {}) &&
-						!isLocalServer(existing.mcpServers[name]),
-				),
-				owned,
+			const ownedByPlugin = new Set(
+				mcpRegistrations?.[registrationKey]?.writtenTo?.[client.name] ?? [],
 			);
+			const stale = unsupported.filter(
+				(name) =>
+					ownedByPlugin.has(name) &&
+					name in (existing?.mcpServers ?? {}) &&
+					!isLocalServer(existing.mcpServers[name]),
+			);
+			const cleanup = removeServers(existing, stale, ownedByPlugin);
 			const merge = mergeServers(cleanup.config, supported, owned);
 			const { config, skipped, written } = merge;
-			const changed = merge.changed || cleanup.changed;
-			if (changed) {
+			if (merge.changed || cleanup.changed) {
 				await writeFile(
 					client.configPath,
 					`${JSON.stringify(config, null, 2)}\n`,
 				);
 			}
 			writtenTo[client.name] = written;
+			// The status describes the merge only. Removed entries are
+			// reported in `removed`.
 			let status;
 			if (Object.keys(supported).length === 0) {
 				status = "unsupported";
-			} else if (skipped.length > 0 && !changed) {
+			} else if (skipped.length > 0 && !merge.changed) {
 				status = "skipped-conflict";
 			} else if (skipped.length > 0) {
 				status = "registered-partial";
-			} else if (changed) {
+			} else if (merge.changed) {
 				status = "registered";
 			} else {
 				status = "up-to-date";
