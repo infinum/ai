@@ -14,9 +14,12 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import {
 	buildResolvedServers,
+	defaultClients,
+	isLocalServer,
 	mergeServers,
 	registerPluginMcp,
 	removeServers,
+	serversForClient,
 } from "../bin/lib/mcp.js";
 
 describe("buildResolvedServers (pure)", () => {
@@ -198,6 +201,44 @@ describe("removeServers (pure)", () => {
 		const existing = { mcpServers: { other: { command: "x", args: [] } } };
 		const { changed } = removeServers(existing, ["sa"]);
 		assert.equal(changed, false);
+	});
+});
+
+const LOCAL = { command: "npm", args: ["start"] };
+const REMOTE = { type: "http", url: "https://mcp.example.com/mcp" };
+
+describe("local-only clients (pure)", () => {
+	test("isLocalServer: a command makes a server local", () => {
+		assert.equal(isLocalServer(LOCAL), true);
+		assert.equal(isLocalServer(REMOTE), false);
+		assert.equal(isLocalServer({ url: "https://x" }), false);
+		assert.equal(isLocalServer({ command: "" }), false);
+		assert.equal(isLocalServer(undefined), false);
+	});
+
+	test("serversForClient drops remote servers for a localOnly client", () => {
+		const { supported, unsupported } = serversForClient(
+			{ sa: LOCAL, productive: REMOTE },
+			{ name: "Desktop", localOnly: true },
+		);
+		assert.deepEqual(Object.keys(supported), ["sa"]);
+		assert.deepEqual(unsupported, ["productive"]);
+	});
+
+	test("serversForClient keeps every server for other clients", () => {
+		const { supported, unsupported } = serversForClient(
+			{ sa: LOCAL, productive: REMOTE },
+			{ name: "Cursor" },
+		);
+		assert.deepEqual(Object.keys(supported), ["sa", "productive"]);
+		assert.deepEqual(unsupported, []);
+	});
+
+	test("Claude Desktop is the only localOnly default client", () => {
+		const local = defaultClients({}, "darwin")
+			.filter((c) => c.localOnly)
+			.map((c) => c.name);
+		assert.deepEqual(local, ["Claude Desktop"]);
 	});
 });
 
@@ -446,5 +487,212 @@ describe("registerPluginMcp (IO)", () => {
 		} finally {
 			process.env.HOME = origHome;
 		}
+	});
+
+	describe("local-only client", () => {
+		const opts = (configPath, mcpRegistrations = {}) => ({
+			marketplaceName: "test-marketplace",
+			pluginName: "test-plugin",
+			clients: [{ name: "Desktop", configPath, localOnly: true }],
+			mcpRegistrations,
+		});
+
+		test("writes only local servers and reports the remote ones", async () => {
+			const origHome = process.env.HOME;
+			process.env.HOME = workDir;
+			try {
+				await setupFakePlugin({ mcpServers: { sa: LOCAL, productive: REMOTE } });
+				const configPath = join(workDir, "client-config.json");
+				await writeFile(configPath, JSON.stringify({ preferences: { a: 1 } }));
+
+				const result = await registerPluginMcp(opts(configPath));
+				assert.equal(result.results[0].status, "registered");
+				assert.deepEqual(result.results[0].unsupported, ["productive"]);
+				assert.deepEqual(result.writtenTo.Desktop, ["sa"]);
+
+				const written = JSON.parse(await readFile(configPath, "utf8"));
+				assert.deepEqual(Object.keys(written.mcpServers), ["sa"]);
+				assert.deepEqual(written.preferences, { a: 1 });
+			} finally {
+				process.env.HOME = origHome;
+			}
+		});
+
+		test("removes a remote entry an earlier run wrote", async () => {
+			const origHome = process.env.HOME;
+			process.env.HOME = workDir;
+			try {
+				await setupFakePlugin({ mcpServers: { sa: LOCAL, productive: REMOTE } });
+				const configPath = join(workDir, "client-config.json");
+				await writeFile(
+					configPath,
+					JSON.stringify({ mcpServers: { sa: LOCAL, productive: REMOTE } }),
+				);
+
+				const result = await registerPluginMcp(
+					opts(configPath, {
+						"test-marketplace/test-plugin": {
+							serverNames: ["sa", "productive"],
+							writtenTo: { Desktop: ["sa", "productive"] },
+						},
+					}),
+				);
+				// `sa` was already current, so the merge is up to date; the
+				// removal is reported separately.
+				assert.equal(result.results[0].status, "up-to-date");
+				assert.deepEqual(result.results[0].removed, ["productive"]);
+				assert.deepEqual(result.writtenTo.Desktop, ["sa"]);
+
+				const written = JSON.parse(await readFile(configPath, "utf8"));
+				assert.deepEqual(Object.keys(written.mcpServers), ["sa"]);
+
+				const again = await registerPluginMcp(
+					opts(configPath, {
+						"test-marketplace/test-plugin": {
+							serverNames: ["sa", "productive"],
+							writtenTo: result.writtenTo,
+						},
+					}),
+				);
+				assert.equal(again.results[0].status, "up-to-date");
+			} finally {
+				process.env.HOME = origHome;
+			}
+		});
+
+		test("keeps a same-named entry the installer doesn't own", async () => {
+			const origHome = process.env.HOME;
+			process.env.HOME = workDir;
+			try {
+				await setupFakePlugin({ mcpServers: { productive: REMOTE } });
+				const configPath = join(workDir, "client-config.json");
+				const userEntry = { command: "npx", args: ["mcp-remote", REMOTE.url] };
+				await writeFile(
+					configPath,
+					JSON.stringify({ mcpServers: { productive: userEntry } }),
+				);
+				const before = await readFile(configPath, "utf8");
+
+				const result = await registerPluginMcp(opts(configPath));
+				assert.equal(result.results[0].status, "unsupported");
+				assert.deepEqual(result.results[0].removed, []);
+				assert.deepEqual(result.writtenTo.Desktop, []);
+				assert.equal(await readFile(configPath, "utf8"), before);
+			} finally {
+				process.env.HOME = origHome;
+			}
+		});
+
+		test("keeps an owned entry the user rewrote into a local bridge", async () => {
+			const origHome = process.env.HOME;
+			process.env.HOME = workDir;
+			try {
+				await setupFakePlugin({ mcpServers: { sa: LOCAL, productive: REMOTE } });
+				const configPath = join(workDir, "client-config.json");
+				const bridge = { command: "npx", args: ["mcp-remote", REMOTE.url] };
+				await writeFile(
+					configPath,
+					JSON.stringify({ mcpServers: { sa: LOCAL, productive: bridge } }),
+				);
+
+				const result = await registerPluginMcp(
+					opts(configPath, {
+						"test-marketplace/test-plugin": {
+							serverNames: ["sa", "productive"],
+							writtenTo: { Desktop: ["sa", "productive"] },
+						},
+					}),
+				);
+				assert.deepEqual(result.results[0].removed, []);
+				// No longer claimed, so later runs treat it as the user's.
+				assert.deepEqual(result.writtenTo.Desktop, ["sa"]);
+
+				const written = JSON.parse(await readFile(configPath, "utf8"));
+				assert.deepEqual(written.mcpServers.productive, bridge);
+			} finally {
+				process.env.HOME = origHome;
+			}
+		});
+
+		test("keeps a same-named entry another plugin wrote", async () => {
+			const origHome = process.env.HOME;
+			process.env.HOME = workDir;
+			try {
+				await setupFakePlugin({ mcpServers: { search: REMOTE } });
+				const configPath = join(workDir, "client-config.json");
+				// A remote value, so only the ownership check keeps it.
+				const otherEntry = { type: "http", url: "https://other.example.com/mcp" };
+				await writeFile(
+					configPath,
+					JSON.stringify({ mcpServers: { search: otherEntry } }),
+				);
+				const before = await readFile(configPath, "utf8");
+
+				const result = await registerPluginMcp(
+					opts(configPath, {
+						"test-marketplace/other-plugin": {
+							serverNames: ["search"],
+							writtenTo: { Desktop: ["search"] },
+						},
+					}),
+				);
+				assert.deepEqual(result.results[0].removed, []);
+				assert.equal(await readFile(configPath, "utf8"), before);
+			} finally {
+				process.env.HOME = origHome;
+			}
+		});
+
+		test("removal alone does not hide a skipped conflict", async () => {
+			const origHome = process.env.HOME;
+			process.env.HOME = workDir;
+			try {
+				await setupFakePlugin({ mcpServers: { sa: LOCAL, productive: REMOTE } });
+				const configPath = join(workDir, "client-config.json");
+				const userSa = { command: "node", args: ["my-own-sa.js"] };
+				await writeFile(
+					configPath,
+					JSON.stringify({ mcpServers: { sa: userSa, productive: REMOTE } }),
+				);
+
+				const result = await registerPluginMcp(
+					opts(configPath, {
+						"test-marketplace/test-plugin": {
+							serverNames: ["sa", "productive"],
+							writtenTo: { Desktop: ["productive"] },
+						},
+					}),
+				);
+				assert.equal(result.results[0].status, "skipped-conflict");
+				assert.deepEqual(result.results[0].skipped, ["sa"]);
+				assert.deepEqual(result.results[0].removed, ["productive"]);
+
+				const written = JSON.parse(await readFile(configPath, "utf8"));
+				assert.deepEqual(written.mcpServers, { sa: userSa });
+			} finally {
+				process.env.HOME = origHome;
+			}
+		});
+
+		test("other clients still get remote servers", async () => {
+			const origHome = process.env.HOME;
+			process.env.HOME = workDir;
+			try {
+				await setupFakePlugin({ mcpServers: { sa: LOCAL, productive: REMOTE } });
+				const configPath = join(workDir, "client-config.json");
+				await writeFile(configPath, JSON.stringify({}));
+
+				const result = await registerPluginMcp({
+					marketplaceName: "test-marketplace",
+					pluginName: "test-plugin",
+					clients: [{ name: "Cursor", configPath }],
+				});
+				assert.deepEqual(result.results[0].unsupported, []);
+				const written = JSON.parse(await readFile(configPath, "utf8"));
+				assert.deepEqual(Object.keys(written.mcpServers), ["sa", "productive"]);
+			} finally {
+				process.env.HOME = origHome;
+			}
+		});
 	});
 });

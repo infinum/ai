@@ -823,7 +823,19 @@ async function registerMcpForPlugin(source, pluginName, currentManifest) {
 	await writeFile(MANIFEST_PATH, `${JSON.stringify(currentManifest, null, 2)}\n`);
 	const summary = result.results
 		.filter((r) => r.status !== "client-absent")
-		.map((r) => `${r.client}: ${r.status}`)
+		.map((r) => {
+			const notes = [];
+			if (r.unsupported?.length) {
+				notes.push(
+					`not written: ${r.unsupported.join(", ")} — remote servers; add them as connectors in the app`,
+				);
+			}
+			if (r.removed?.length) {
+				notes.push(`removed: ${r.removed.join(", ")} — written by an earlier run`);
+			}
+			const line = `${r.client}: ${r.status}`;
+			return notes.length ? `${line} (${notes.join("; ")})` : line;
+		})
 		.join(", ");
 	if (summary) note(`MCP ${result.serverNames.join(", ")} for ${pluginName}:\n${summary}`, "Cross-platform MCP");
 }
