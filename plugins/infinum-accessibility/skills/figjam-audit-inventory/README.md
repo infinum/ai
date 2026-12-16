@@ -14,9 +14,12 @@ Use the **Claude Code tab** in the Claude desktop app, so the skill can upload y
 
 (Plugin-installed skills are namespaced as `/<plugin>:<skill>`.)
 
-The skill asks, once:
+The skill first checks that the Figma connector is available and asks whether a board for this audit already exists. If it does, give the link: the skill reads the flows and checklist from it and continues there.
 
-- the project name and where to place the file in Figma
+For a new board it asks, once:
+
+- the project name
+- the URL of the Figma project to place the file in (without it, the board goes to your drafts)
 - the audit format: mobile app, web, or both
 - the platforms (Android, iOS, or both) and the screen readers or browsers in scope
 - whether several people are reviewing, and their names
@@ -41,7 +44,7 @@ It also reports progress on request, and adds or removes a check on every screen
 
 ## Requirements
 
-- The Figma connector.
+- The remote Figma connector.
 - Screenshot file paths (Claude Code tab), or screenshots dropped into the board.
 - Check the client agreement allows sharing the screens with an AI tool, and leave out screens with real personal data.
 

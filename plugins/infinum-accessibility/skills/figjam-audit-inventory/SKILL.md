@@ -16,21 +16,40 @@ It is the tracker that sits next to `accessibility-internal-qa` and `accessibili
 - Never put the checklist items in without the user's confirmation. The suggestions below come from past audit boards and are a starting point only.
 - Do not tick any checkbox. Every checklist starts unchecked. Only the reviewers tick them.
 - Do not put client names in your own examples. Use only names the user gave you.
-- Do not create or move anything outside the board you created for this audit. Do not change the three example boards or any other file.
+- Do not create or move anything outside this audit's board: the one you created, or the existing one the user gave you. On an existing board, keep every tick, note and sticky the team added. Do not change the three example boards or any other file.
 - AI data reminder: before the user sends screenshots, tell them once to make sure the client agreement allows sharing the screens with an AI tool, and to leave out screens with real personal data.
 
-Load `figma-use` and `figma-use-figjam` (the `figma-use-figjam` skill, or if it is not installed, the MCP resource `skill://figma/figma-use-figjam/SKILL.md`) before any `use_figma` call. Pass both names in `skillNames` (prefix `resource:` for a skill loaded from the MCP resource). Call `create_session` for the new board before reading or editing it.
+Load `figma-use` and `figma-use-figjam` (the `figma-use-figjam` skill, or if it is not installed, the MCP resource `skill://figma/figma-use-figjam/SKILL.md`) before any `use_figma` call. Pass both names in `skillNames` (prefix `resource:` for a skill loaded from the MCP resource). Call `create_session` for the board, new or existing, before reading or editing it.
 
 ## Where to run it
 
 The Claude Code tab in the Claude desktop app. Screenshots are uploaded to Figma from files on the user's machine, so the skill needs file paths. In regular chat or Cowork the skill cannot read the files, so use the "drop them into the board" route under "Adding screens".
 
+## Before you start: check the Figma connector
+
+This skill needs the remote Figma connector, with `create_new_file`, `create_session`, `use_figma`, `upload_assets`, `get_figjam` and `get_screenshot`. Check that these tools are available in this session before you ask any question. If your client loads tools on demand, search for them first.
+
+If they are missing, ask the user to connect Figma (Customize > Connectors in the Claude app) and wait. You cannot connect it for them. If they decline or it cannot be connected, say that the board cannot be created or updated in this session, and offer the checklist as a table in chat (one row per screen, one column per check) that they can copy.
+
+## New board or existing one
+
+First ask whether a board for this audit already exists. If it does not, continue with Step 0.
+
+If it does, get the board link and continue on that board. Never create a second one:
+
+1. Take the file key from the link, call `create_session`, and read the board with `get_figjam` (start from node `0:1`).
+2. Work out the flows from the section names, the screens from the screenshot names (`<Flow> – <Screen>`) and the name texts, and the checklist and reviewers from the checkbox items.
+3. Show the user the flows, the number of screens and the checklist you found, and ask them to correct anything that is wrong. If screens have different checklists, say so and ask which one to use for new screens.
+4. Skip Steps 0, 1 and 2. Ask only for what the request needs and the board does not show. Then go to "Adding screens" or "Follow-ups".
+
+If the board was not made by this skill and its layout differs, match the layout it has. Do not rearrange it.
+
 ## Step 0: Ask for inputs (do not assume)
 
-Ask once, in one message, and use the answers for the whole session:
+For a new board, ask once, in one message, and use the answers for the whole session:
 
 1. **Project name**, for the file name. Default file name: `<Project> - Screens to Audit`.
-2. **Where to place the file in Figma**: team and project or folder. Always ask; never pick a location. If the user is unsure, use `whoami` to list their plans and let them choose.
+2. **Where to place the file in Figma**: ask for the URL of the Figma project (open the project in Figma and copy the address). The project ID is the number after `/project/` in that URL. A project name is not enough, because no tool turns a name into an ID. Say that without a URL the board goes to the user's personal drafts, where other reviewers may not find it, and that they can move it later. Always ask; never pick a location. Get the plan key with `whoami`. If the user has several plans, let them choose the one the project belongs to.
 3. **Audit format**: mobile app, web, or both. This decides the checks.
 4. **Platforms**, for mobile: Android, iOS, or both. For web: which browsers and screen reader pairs are in scope (suggest the list below).
 5. **Several reviewers?** If yes, ask for the names. Each reviewer gets their own "Reviewed" checkbox on every screen, so the team can see who has looked at it.
@@ -75,8 +94,8 @@ Keep each label short, because the checkbox is as wide as its text.
 
 ## Step 2: Create the board
 
-1. `create_new_file` with `editorType: "figjam"`, the chosen name, the plan key, and the chosen project, then `create_session` on the new file key.
-2. Return the board link to the user.
+1. `create_new_file` with `editorType: "figjam"`, the chosen name, the plan key, and the `projectId` from the project URL, then `create_session` on the new file key. Leave `projectId` out only if the user chose drafts. If the call fails with the project ID, tell the user and ask; do not create the board in drafts instead.
+2. Return the board link to the user, and say where the board is (the project, or their drafts).
 3. Say: "Send me the screenshots whenever you are ready." Then wait. Do not add placeholder screens or sample sections.
 
 ## Adding screens
@@ -93,6 +112,8 @@ The user can send screens in two ways. Both give the same board.
 Pasted images with no file path cannot be uploaded by the skill. Say so, and offer route B.
 
 Work in small batches: up to about ten screens per `use_figma` call, and return every created node ID. After each batch, take a `get_screenshot` of the changed sections and fix clipping or overlap before telling the user it is done.
+
+By default `get_screenshot` returns a URL to download. If there is no shell, or the download is blocked (for example a 403 in regular chat or Cowork), call it again with `enableBase64Response: true` to get the image in the response. If you still cannot see the image, do not report the layout as checked: tell the user which sections you could not check and ask them to look for overlaps.
 
 ## Naming and flows
 
@@ -111,7 +132,7 @@ Follow the layout of the past audit boards. One **section per flow**, white fill
 - Screens in a grid, up to five screens per row. Each screen has:
   - its name as text (size 24) above the screenshot,
   - the checklist as a vertical stack of checkbox items (52 px pitch) to the left of the screenshot,
-  - the screenshot as a rectangle, 476 px tall, as wide as the image's aspect ratio gives.
+  - the screenshot as a rectangle, 476 px tall, as wide as the image's aspect ratio gives (for long scrolling captures, see "Tall and wide screenshots").
 - Column pitch 576 px (checklist at x = 60 + 576 × column, screenshot 270 px to its right). Row pitch 618 px. The first row's screen names sit at y 158, the checklists and screenshots start at y 202.
 - Section width = 576 × columns + 30. Section height = 746 for one row, plus 618 for each extra row.
 - Sections stack vertically in the order of the flows with a 160 px gap. When a flow grows, resize its section and move the sections below it.
@@ -125,7 +146,13 @@ Fit checks, learned from testing:
 - Give the screenshot rectangle a light gray fill until its image is uploaded, so an upload that fails is easy to spot.
 - Check the result with `get_screenshot` of each section, as above, before reporting it as done.
 
-If a screenshot is much wider than a phone (a web page), give it the same height and let it be wider, and skip one column for it so the next checklist does not overlap.
+### Tall and wide screenshots
+
+- **Wide** (a web page in one viewport): give it the same 476 px height and let it be wider, and skip one column for it so the next checklist does not overlap.
+- **Tall** (a full-page or long scrolling capture, more than 2.5 times as tall as it is wide): at 476 px tall it would be an unreadable strip. Make it 320 px wide and as tall as its aspect ratio gives. For example, 1440 × 6000 becomes 320 × 1333.
+  - Use a column pitch of 676 px in that section, so the next checklist does not overlap. The section width is then 676 × columns + 30.
+  - The row pitch is the tallest screenshot or checklist in that row plus 142 px. The section height is 202 px, plus the pitch of every row except the last, plus the tallest item in the last row, plus 68 px.
+  - If it would be more than 1600 px tall, ask the user whether to keep the full page or show only the top part. To show the top part, crop a copy of the file before the upload and never change the original. Without file access, keep the full page or ask the user for a shorter capture.
 
 ## Checkboxes
 
@@ -147,6 +174,8 @@ If the import fails (the key is unavailable), tell the user and fall back to a p
 
 ## Follow-ups
 
+These also work on a board from an earlier session. Read it first, as described in "New board or existing one".
+
 - **Add a check later** (or a new reviewer): add the item to every existing screen in the same position, and keep it in the list for new screens.
 - **Remove a check**: remove it from every screen.
 - **Add more screens**: add them to the matching flow, or start a new section at the bottom, then re-run the layout rules so nothing overlaps.
@@ -155,4 +184,4 @@ If the import fails (the key is unavailable), tell the user and fall back to a p
 
 ## Final message
 
-Link to the board, the checklist that was used, the screens added (name and flow), and anything you could not do (images with no path, names you had to guess). Remind the user that AI output should be checked, in particular the screen names.
+Link to the board, the checklist that was used, the screens added (name and flow), where the board is (project or drafts), and anything you could not do (images with no path, names you had to guess, sections whose layout you could not check). Remind the user that AI output should be checked, in particular the screen names.
