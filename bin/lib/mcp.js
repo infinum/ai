@@ -21,6 +21,13 @@
 //
 // Supported targets: Claude Desktop, Gemini CLI, Cursor. Other tools
 // (Copilot, OpenCode, Antigravity) need manual setup — see CONTRIBUTING.md.
+//
+// Local-only clients: Claude Desktop's claude_desktop_config.json only takes
+// servers it starts itself with a `command`. A remote server (`url`, no
+// `command`) is skipped there with a warning on every launch, and remote
+// servers belong in the app's Connectors instead. Clients marked
+// `localOnly` therefore get only the plugin's local servers, and remote
+// entries the installer wrote to them on an earlier run are removed.
 
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
@@ -39,7 +46,7 @@ export function defaultClients(env = process.env, platform = process.platform) {
 				: join(home, ".config", "Claude", "claude_desktop_config.json");
 
 	return [
-		{ name: "Claude Desktop", configPath: claudeDesktop },
+		{ name: "Claude Desktop", configPath: claudeDesktop, localOnly: true },
 		{ name: "Gemini CLI", configPath: join(home, ".gemini", "settings.json") },
 		{ name: "Cursor", configPath: join(home, ".cursor", "mcp.json") },
 	];
@@ -49,6 +56,27 @@ export function defaultClients(env = process.env, platform = process.platform) {
 // Pure — no IO. Suitable for unit testing.
 export function buildResolvedServers(pluginMcpServers, pluginPath) {
 	return substitutePluginRoot(pluginMcpServers ?? {}, pluginPath);
+}
+
+// A local server is one the client starts itself: it has a `command`.
+// Anything else (`url`, `type: "http"` / `"sse"`) is a remote server.
+export function isLocalServer(server) {
+	return typeof server?.command === "string" && server.command.length > 0;
+}
+
+// Split resolved servers into the ones a client can take and the ones it
+// can't. Pure. Clients without `localOnly` take every server.
+export function serversForClient(resolvedServers, client) {
+	if (!client?.localOnly) {
+		return { supported: resolvedServers, unsupported: [] };
+	}
+	const supported = {};
+	const unsupported = [];
+	for (const [name, server] of Object.entries(resolvedServers)) {
+		if (isLocalServer(server)) supported[name] = server;
+		else unsupported.push(name);
+	}
+	return { supported, unsupported };
 }
 
 // Build a Set of server names this installer owns in a given client, by
@@ -140,8 +168,14 @@ async function readJsonOrEmpty(path) {
 // Returns:
 //   { ok: true, pluginPath, serverNames, results: [...], writtenTo }
 //     - results[i].status: "registered" | "up-to-date" | "client-absent"
-//                        | "skipped-conflict" | "error:<msg>"
+//                        | "skipped-conflict" | "unsupported" | "error:<msg>"
 //     - results[i].skipped: names we declined to overwrite in this client.
+//     - results[i].unsupported: remote servers a local-only client can't
+//       take, so we didn't write them ("unsupported" when that is all of
+//       them).
+//     - results[i].removed: unsupported entries this plugin had written on
+//       an earlier run and now removed. An entry the user has since changed
+//       to a local server is kept. The status does not include removals.
 //     - writtenTo: { <clientName>: [<serverName>, ...] } — what we wrote in
 //       this run. The caller persists this into the manifest.
 // or:
@@ -167,6 +201,8 @@ export async function registerPluginMcp({
 	}
 
 	const resolved = buildResolvedServers(mcpConfig.mcpServers, pluginPath);
+	// Same key the installer uses for this plugin's manifest entry.
+	const registrationKey = `${marketplaceName}/${pluginName}`;
 	const serverNames = Object.keys(resolved);
 
 	const results = [];
@@ -183,24 +219,40 @@ export async function registerPluginMcp({
 		try {
 			const existing = await readJsonOrEmpty(client.configPath);
 			const owned = ownedNamesForClient(mcpRegistrations, client.name);
-			const { config, changed, skipped, written } = mergeServers(
-				existing,
-				resolved,
-				owned,
+			const { supported, unsupported } = serversForClient(resolved, client);
+			// Clean up unsupported entries an earlier run wrote. Only this
+			// plugin's own entries (another plugin can use the same name), and
+			// only while they are still remote: a user who rewrote one into a
+			// local bridge (e.g. `npx mcp-remote <url>`) keeps it.
+			const ownedByPlugin = new Set(
+				mcpRegistrations?.[registrationKey]?.writtenTo?.[client.name] ?? [],
 			);
-			if (changed) {
+			const stale = unsupported.filter(
+				(name) =>
+					ownedByPlugin.has(name) &&
+					name in (existing?.mcpServers ?? {}) &&
+					!isLocalServer(existing.mcpServers[name]),
+			);
+			const cleanup = removeServers(existing, stale, ownedByPlugin);
+			const merge = mergeServers(cleanup.config, supported, owned);
+			const { config, skipped, written } = merge;
+			if (merge.changed || cleanup.changed) {
 				await writeFile(
 					client.configPath,
 					`${JSON.stringify(config, null, 2)}\n`,
 				);
 			}
 			writtenTo[client.name] = written;
+			// The status describes the merge only. Removed entries are
+			// reported in `removed`.
 			let status;
-			if (skipped.length > 0 && !changed) {
+			if (Object.keys(supported).length === 0) {
+				status = "unsupported";
+			} else if (skipped.length > 0 && !merge.changed) {
 				status = "skipped-conflict";
 			} else if (skipped.length > 0) {
 				status = "registered-partial";
-			} else if (changed) {
+			} else if (merge.changed) {
 				status = "registered";
 			} else {
 				status = "up-to-date";
@@ -210,6 +262,8 @@ export async function registerPluginMcp({
 				status,
 				configPath: client.configPath,
 				skipped,
+				unsupported,
+				removed: cleanup.removed,
 			});
 		} catch (err) {
 			results.push({
