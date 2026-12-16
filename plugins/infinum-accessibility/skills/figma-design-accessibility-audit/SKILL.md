@@ -1,16 +1,16 @@
 ---
 name: figma-design-accessibility-audit
-description: Figma Design Accessibility Audit. Audits Figma designs against the Infinum Accessibility Guidelines and creates a new Figma file with two pages - a filled-in checklist with annotated issue examples (linked to the guidelines), and notes for developers. Use when the user asks for an accessibility audit, a11y review, WCAG check or DIR of Figma screens, or says "audit these designs".
+description: Figma Design Accessibility Audit. Audits Figma designs against the Infinum Accessibility Guidelines and creates a new Figma file with a filled-in checklist with annotated issue examples (linked to the guidelines), and optionally a page of notes for developers. Use when the user asks for an accessibility audit, a11y review, WCAG check or DIR of Figma screens, or says "audit these designs".
 ---
 
 # Figma Design Accessibility Audit
 
 Offers two modes. A **full report** produces a new Figma file for a set of designs. A **quick audit** posts the design findings in chat, for designers doing an internal check while they work. Both use the same principles, criteria and owner rules. The quick audit has no dev notes and creates no file.
 
-The full report has two pages:
+The full report has one page, and a second one if the user chooses it:
 
-1. **a11y design audit** - the Infinum checklist filled in, plus an "Issues found" frame of annotated screenshots. It links to the Infinum Accessibility Guidelines file instead of copying it.
-2. **Notes for developers** - everything that is dev-owned (alt text, ARIA, focus order, behaviour), with screenshots.
+1. **a11y design audit** - the Infinum checklist filled in, plus an "Issues found" frame of annotated screens. It links to the Infinum Accessibility Guidelines file instead of copying it.
+2. **Notes for developers** (optional, the user's choice in Step 0) - dev-owned items (alt text, ARIA, focus order, behaviour) written as suggestions and questions to confirm with developers, with screenshots.
 
 Always load `figma-use` before any `use_figma` call and pass `skillNames: "figma-use"`. Read `references/lessons.md` before judging anything. Read `references/build-patterns.md` before building.
 
@@ -25,8 +25,11 @@ Ask once, in one message. Begin that message with one line telling the user that
 - **Project phase and any fixed constraint** (handoff, locked scope, compliance level).
 - **Full report only. Where to place the new file in Figma**: which team and project or folder. Always ask; never pick a location yourself. If the user is unsure, use `whoami` to list their teams and plans and let them choose.
 - **Full report only. Audit file name**. Default: `<Project> Designs Accessibility Audit`.
+- **Full report only. Reviewer name and flow name.** Both are printed in the report header. If the designs cover several flows, ask for each flow name.
+- **Full report only. Dev-owned criteria in the checklist: show or hide.** Dev-owned criteria are the ones whose fix belongs to developers (text alternatives, ARIA and semantics, focus order and keyboard behaviour, screen reader announcements, scaling implementation). Default: show them, marked "to be reviewed once implemented". If the user hides them, leave those criteria out of the checklist and say how many were left out.
+- **Full report only. Notes for developers page: include or not.** Default: not included. Say that designers often do not know what is implemented, so the page is written as suggestions to confirm with developers and QA.
 
-If the user chose **quick audit**, skip the location and file name, do Step 2, then follow "Quick audit output" below instead of Steps 1 and 3 to 5. Do not create a Figma file.
+If the user chose **quick audit**, skip the location, file name, reviewer, dev-owned and notes questions, do Step 2, then follow "Quick audit output" below instead of Steps 1 and 3 to 5. Do not create a Figma file.
 
 Source files (user may swap for newer versions):
 - Infinum Accessibility Guidelines: file key `XHKlFNWIQAEU81KlhrtjJY`. Examples node `510:29462`, checklist template node `518:30382`. Example frames link as `…/Accessibility-Guidelines?node-id=3827-<id>`.
@@ -37,8 +40,8 @@ Before building anything, show a short checklist plan (the pages you will create
 ## Step 1: Plan and set up
 
 1. `create_session` for the guidelines file, the file to audit, and (after creating it) the new audit file.
-2. `create_new_file` for the audit file, in the team and project or folder the user chose in Step 0. Rename page 1 to `a11y design audit`. Add the page `Notes for developers`.
-3. Read the checklist template (`get_metadata`, `get_design_context`, `get_screenshot`) and replicate its structure natively. Figma cannot copy nodes across files by API, so rebuild with the Plugin API. Import the status icon components with `importComponentByKeyAsync`.
+2. `create_new_file` for the audit file, in the team and project or folder the user chose in Step 0. Rename page 1 to `a11y design audit`. Add the page `Notes for developers` only if the user chose it.
+3. Read the checklist template (`get_metadata`, `get_design_context`, `get_screenshot`) and rebuild it in the new file with the same structure every run, following "Standard checklist layout" in `references/build-patterns.md`. Figma cannot copy nodes across files by API, so use the Plugin API, but build from one fixed layout spec and never improvise the structure, spacing or fonts. Import the status icon components with `importComponentByKeyAsync`.
 
 ## Step 2: Audit
 
@@ -53,36 +56,43 @@ Verify every claim against the file before writing it. If unsure, measure again.
 
 Sort each finding by **owner** using `references/lessons.md`:
 - **Design-owned** -> audit page.
-- **Dev-owned** -> Notes for developers only.
+- **Dev-owned** -> Notes for developers if the user chose that page, otherwise only the "to be reviewed once implemented" status on its criterion (or nothing, if the user hid dev-owned criteria).
 - **Not yours** (copy, legal text, placeholder content, stock photos, annotated behaviour) -> omit.
+
+**Find systemic causes.** Group findings that share a cause: the same component, colour, text style or token (for example one button variant with low contrast used on twelve screens). Fix-once causes are reported once as a **systemic issue** (see Steps 3 and 4), with the cause named and every affected frame listed, not as twelve separate findings. Use the component keys, variable names and style names you already collect while measuring.
 
 ## Step 3: Fill the checklist (page: a11y design audit)
 
-One top-level frame: header (title, source link, a link to the Infinum Accessibility Guidelines file `https://www.figma.com/design/XHKlFNWIQAEU81KlhrtjJY/Accessibility-Guidelines`, scope, severity legend), status legend, then 5 columns: Perceivable, Operable, Understandable, Robust, European Web Accessibility Directive.
+One top-level frame, built to the standard layout in `references/build-patterns.md`: header (title, "Reviewed by: <name> (design)", "Flow: <flow name>", source link, a link to the Infinum Accessibility Guidelines file `https://www.figma.com/design/XHKlFNWIQAEU81KlhrtjJY/Accessibility-Guidelines`, scope, severity legend), status legend, then 5 columns: Perceivable, Operable, Understandable, Robust, European Web Accessibility Directive. Each column heading carries the number of criteria with an issue, in red, at the right (for example "Operable (3)"), and each category heading inside it does the same. Count criteria with at least one design-owned issue, and check each count against the findings.
 
 Rules:
-- **Keep every guideline (60).** Criteria that pass get one generic finding: `All audited screens` / `Passes. No issues found in the audited designs.` with the pass icon. No specific passing examples.
+- **Keep every guideline (60)**, except the dev-owned ones the user chose to hide in Step 0. Criteria that pass get one generic finding: `All audited screens` / `Passes. No issues found in the audited designs.` with the pass icon. No specific passing examples.
 - Not-applicable criteria stay with the N/A icon and a one-line reason.
 - Criteria not verifiable from static design use the **to be reviewed once implemented** icon (and a reworded "check once implemented" sentence).
 - Each criterion title ends with a blue `↗` that hyperlinks (only the arrow, never the whole title) to its example in the guidelines file.
+- Under each criterion title, a short **"what to check"** line in small grey text, taken from that criterion's guidance in the Guidelines file (for example for "Order elements in a logical way": "Plan the intended order and align it with developers, so it makes sense to people using screen readers."). Copy or lightly shorten the Guidelines text, never write your own. If the file has none for a criterion, leave it out.
+- Under that, a **WCAG link** on every criterion by default: `WCAG 2.2 · N.N.N Name ↗`, with only the `↗` linked to its page on https://www.w3.org/WAI/WCAG22/Understanding/. List each mapped criterion on its own line. Take the mapping from the Guidelines file. Never guess it: if the file gives no WCAG criterion (for example a purely directive item), leave the line out.
 - Each finding: the frame name as a blue underlined link to the original frame (hyperlink to the node), a severity emoji plus a one-to-two sentence comment, and the status icon.
-- Severity: 🔴 must fix, 🟠 should address, 🔵 consider. **Never use 🟢**: it reads as a pass.
+- Severity in the Figma file is a small designed chip with a label, never an emoji: **Must fix** (red), **Should address** (orange), **Consider** (blue). Never use green: it reads as a pass. Build the chips from the file's own text and fill styles, in the same size and shape everywhere. The chat output of a quick audit keeps the 🔴🟠🔵 labels.
+- **Systemic issues:** a finding caused by a shared component, colour or token starts with a **Systemic** chip and names the cause: "Systemic: <component or token>, used on N screens." List the affected frames as links, once, and do not repeat the finding per screen.
 - When a finding matches an annotated example, add a line `See annotation: <example>, callout n ↗` hyperlinked to that callout.
 - Show only what needs attention; no commentary on things that are fine beyond the generic pass.
 
 ## Step 4: Issues found (separate top-level frame below the checklist)
 
-Build one top-level frame holding a grid of cards, one card per audited screen or component that has at least one design-owned issue. Each card is named `Example / <title>` and contains:
+Build one top-level frame, **as wide as the checklist frame above it**, holding a grid of cards, one card per audited screen or component that has at least one design-owned issue. Give the frame one heading, "Issues found", and no description paragraph that repeats it. Each card is named `Example / <title>` and contains:
 
-- **Header:** the example title, ending with a blue `↗` that links to the original frame.
-- **Screenshot:** a cropped screenshot of the screen inside a clipping frame, with a red dashed outline around each issue and a numbered red marker next to it (see "Annotated examples" in `references/build-patterns.md`).
-- **Callout column:** beside the screenshot, one callout card per marker, in marker order. Each card has a number badge matching the marker, the severity emoji with the criterion title, and a one-sentence description of the issue.
+- **Header:** the screen's real frame name from the design (never a generic title), ending with a blue `↗` that links to the original frame.
+- **Screen:** the **full screen exactly as designed**, not a crop, so the reviewer recognises it. Put it inside a frame sized to the whole screen, with a red dashed outline around each issue and a numbered red marker next to it (see "Annotated examples" in `references/build-patterns.md`).
+- **Callout column:** beside the screen, one callout card per marker, in marker order. Each card has a number badge matching the marker, the severity chip with the criterion title, and a one-sentence description of the issue.
+
+A **systemic issue** gets one card: its header says "Systemic: <component or token>", it shows the clearest affected screen in full, and it lists the other affected frames as links under the callouts.
 
 Only design-owned issues get a callout. Include only examples with at least one real issue. Re-check callout positions by screenshot after placing them.
 
-## Step 5: Notes for developers page
+## Step 5: Notes for developers page (only if the user chose it)
 
-One frame, 2200px wide, sections with rows `where | suggested spec | checklist item | owner chip` (Dev / Design / Content / Product / QA):
+Skip this step when the user did not choose the page. Designers often do not know what is implemented, so write every row as a suggestion or a question to confirm with developers and QA ("Suggested: …", "Confirm: …"), never as an instruction, and keep to what the designs show. One frame, 2200px wide, sections with rows `where | suggested spec | checklist item | owner chip` (Dev / Design / Content / Product / QA):
 
 1. Global page structure (landmarks, headings, skip link)
 2. Alt text and accessible names (suggested text per image/icon; descriptive link text)
@@ -110,6 +120,7 @@ After Step 2 and before building the file (full report) or writing the output (q
 Use when the user chose a quick audit. Same audit as Step 2, same owner rules, same severity labels.
 
 - Design-owned issues only. Leave out dev-owned items and do not write dev notes. Mention in one line that dev-owned items were left out.
+- Report systemic causes (a shared component, colour or token) once, with the count of affected screens, not once per screen.
 - Lead with what is working, in a sentence or two.
 - Group findings by screen or flow. Each finding: the frame name as a link to the node, severity emoji (🔴 must fix, 🟠 should address, 🔵 consider; never 🟢), the guideline it relates to with a link to its example in the guidelines file, and one or two sentences on the issue and the fix.
 - No Figma file, no screenshots, no annotated cards, no full 60-criterion checklist. List the criteria you could not check from a static design in one line.
@@ -117,10 +128,10 @@ Use when the user chose a quick audit. Same audit as Step 2, same owner rules, s
 
 ## Step 6: Verify and report (full report)
 
-- Count: 60 Point frames; every Point has at least one Finding.
-- Screenshot each column and each new frame; fix clipping, overlaps, stray nodes, bad link ranges.
+- Count: 60 Point frames (60 minus any dev-owned criteria the user hid); every Point has at least one Finding, a "what to check" line and a WCAG link where the Guidelines file gives one. Each column and category count matches its findings.
+- Screenshot each column and each new frame; fix clipping, overlaps, stray nodes, bad link ranges. Check that no emoji is left in the file, and that the Issues found frame is as wide as the checklist.
 - Return and keep node IDs. Remove any stray uploads.
 - Repeat the coverage check suggestions in the final message in one or two lines, so they are not lost.
-- Final message: link to the file, counts by severity, which pages exist, what you could not measure (photos as backgrounds, hover/focus behaviour, off-states), and anything needing human review. Remind that AI output must be reviewed before it reaches a client, and that claims about contrast are estimates where noted.
+- Final message: link to the file, counts by severity, which pages exist, how many dev-owned criteria were hidden (if any), the systemic issues, what you could not measure (photos as backgrounds, hover/focus behaviour, off-states), and anything needing human review. Remind that AI output must be reviewed before it reaches a client, and that claims about contrast are estimates where noted.
 
 If the `designer-toolkit:ux-writing` skill is installed, use it for the finding copy. It is optional; without it, keep each finding to one or two plain sentences.

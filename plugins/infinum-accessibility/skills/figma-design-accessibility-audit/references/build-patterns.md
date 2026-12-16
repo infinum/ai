@@ -15,7 +15,7 @@ Load the `figma-use` skill first. `use_figma` scripts are atomic: on error nothi
 - Crop with Python Pillow (`pip install pillow`) or, on macOS only, `sips`.
 
 ## Status icons (component keys from the guidelines library)
-Import with `figma.importComponentByKeyAsync(key)`; use `instance.swapComponent(comp)` to change status.
+Import once per call with `figma.importComponentByKeyAsync(key)`; use `instance.swapComponent(comp)` to change status.
 - YES / pass: `4f5d3f857dda2a44883fc3ec5370a6bef44f9f16`
 - NO / fail: `d82632a069c09bf5aa49e8e1b8b98ee72a349094`
 - Unchecked: `03e55a0b291d973bd549bedb31fde8e0e19f0be0`
@@ -23,12 +23,20 @@ Import with `figma.importComponentByKeyAsync(key)`; use `instance.swapComponent(
 - To be reviewed once implemented ("Development & QA phase"): `c1ea355cdce58bee576c796e156a4ad22f08e7ee`
 Legend wording from the template: NO / DOESN'T PASS, YES / PASS, UNCHECKED, NOT APPLICABLE, TO BE REVIEWED ONCE IMPLEMENTED. If keys fail, search the guidelines file for the "A11y point" component set.
 
+## Standard checklist layout
+Every run builds the same layout, so reports look alike. Read it from the template node `518:30382` in the Guidelines file (`get_metadata` for sizes, positions, auto-layout settings, fonts, fills) and reproduce it exactly. Do not restyle it, and do not reorder columns or sections.
+- Header row: title at the left ("A11y Checklist"), flow name at the right ("Flow: <flow>"); under the title "Reviewed by: <name> (design)". Then the source link, the Guidelines link, scope, severity legend and status legend.
+- Columns left to right: Perceivable, Operable, Understandable, Robust, European Web Accessibility Directive. Column heading text at the left, the number of criteria with an issue in red at the right ("(3)"; "(0)" in the default text colour). The same count sits on each category heading (Adaptable, Distinguishable, ...).
+- Each criterion row, top to bottom: title with the blue `↗`; the grey "what to check" line; the `WCAG 2.2 · N.N.N Name ↗` line(s); then the findings. Passing criteria are dimmed as in the template.
+- Record the measured sizes once (column width, row padding, gaps, font sizes) at the top of the run and reuse them for every column.
+
 ## Checklist structure
 `Column > "Category / X" > "Point / <criterion>" (label text + "Findings" frame) > "Finding / <name>"` where a Finding is a text frame (linked name + comment) plus a status icon instance. Clone an existing Point to create new ones; keep first finding only, then edit.
 
 ## Hyperlinks
 - Link only a range: `text.setRangeHyperlink(start, end, {type:'URL', value})`; link colour blue `{r:.07,g:.34,b:.86}`; clear with `setRangeHyperlink(0, n, null)`.
 - Criterion label: `label + ' ↗'`; only the `↗` (bold, blue) is linked to `…Accessibility-Guidelines?node-id=3827-<id>`.
+- WCAG line: `'WCAG 2.2 · ' + number + ' ' + name + ' ↗'`; only the `↗` is linked to `https://www.w3.org/WAI/WCAG22/Understanding/<page>.html`.
 - Finding name: blue, underlined, linked to the original frame: `https://www.figma.com/design/<fileKey>?node-id=<a>-<b>`.
 - Example card headers: title text plus `↗` linked to the original frame.
 - Annotation references: append `\nSee annotation: <example>, callout n ↗` to the finding comment, link the range to `?node-id=<callout id with - not :>` in the audit file.
@@ -57,15 +65,23 @@ const bgOf=n=>{let p=n.parent;while(p){const s=Array.isArray(p.fills)&&solid(p.f
 - Pagination/arrow buttons etc: check both the icon (3:1) and the control boundary.
 
 ## Annotated examples
-- Crop screenshot into a clip frame (`clipsContent = true`) and place the image inside; keep scale factor so outline coordinates are right (a wrong scale placed an outline at 0.8x once; recheck after placing).
+- Show the **full screen, uncropped**: screenshot the whole frame, place the image in a frame sized to the full screen (`clipsContent = true`) and keep the scale factor so outline coordinates are right (a wrong scale placed an outline at 0.8x once; recheck after placing). The Issues found frame is as wide as the checklist frame; size the card grid to fit that width.
 - Outlines: transparent rectangle, red dashed stroke (e.g. `#E5484D`), named `Issue outline n`; markers: red circle with white number named `Issue marker n`.
-- Callout card: number badge + title text (severity emoji + criterion title) + description. When removing a callout, select the title among **direct** TEXT children (the first TEXT in the header is the number badge).
+- Severity chip: a small rounded rectangle with a label (**Must fix** red, **Should address** orange, **Consider** blue), the same size and style everywhere. No emoji anywhere in the file.
+- Callout card: number badge + title text (severity chip + criterion title) + description. When removing a callout, select the title among **direct** TEXT children (the first TEXT in the header is the number badge).
 
-## Notes for developers page
+## Notes for developers page (only when the user chose it)
 - Build rows as auto-layout frames; 4 columns; owner chips coloured per owner.
 - Figures: clone the screenshot, add blue dashed outlines and blue numbered markers, add a legend card per figure. Drop legend items for stock credits, placeholders, passive indicators.
 
 ## Verification checklist
-- Script: 60 `Point /` frames, each with at least one `Finding /`; no `🟢` characters; no leftover `Callout` for removed items.
+- Script: 60 `Point /` frames (minus any hidden dev-owned criteria), each with at least one `Finding /`; no emoji characters in the file; no leftover `Callout` for removed items; column and category counts equal the number of criteria with an issue.
 - Screenshot each column and each new frame; fix clipping, overflow, overlapping text, wrong icons.
 - Clean up stray nodes on other pages and unused uploads.
+
+## Speed
+- Build from the fixed layout above rather than re-deriving it each run. Measure the template once.
+- Fill one column per `use_figma` call (not one criterion per call), and import status icons and fonts once per call.
+- Run the contrast, target-size and component sweeps in one pass over the source frames and keep the results in the notes of the run, instead of re-measuring per criterion.
+- Download all screenshots in one `curl` batch.
+- The Notes for developers page is the slowest part and is off unless the user chose it.
