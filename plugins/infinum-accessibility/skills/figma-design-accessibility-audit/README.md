@@ -1,6 +1,6 @@
 # figma-design-accessibility-audit
 
-Audit Figma designs against the Infinum Accessibility Guidelines and produce a new Figma file with two pages. Use when the user asks for an accessibility audit, a11y review, WCAG check or DIR of Figma screens, or says "audit these designs", or mentions `/infinum-accessibility:figma-design-accessibility-audit`.
+Audit Figma designs against the Infinum Accessibility Guidelines and produce a new Figma file with a checklist page and, if you choose, a page of notes for developers. Use when the user asks for an accessibility audit, a11y review, WCAG check or DIR of Figma screens, or says "audit these designs", or mentions `/infinum-accessibility:figma-design-accessibility-audit`.
 
 ## Where to run it
 
@@ -16,16 +16,16 @@ The quick audit mode (findings in chat, no file) works in either place, but the 
 
 (Plugin-installed skills are namespaced as `/<plugin>:<skill>`.)
 
-The skill first asks whether you want a full report or a quick audit. A quick audit posts design-owned findings in chat, with no file and no dev notes, for an internal check while you design. For a full report it also asks for the designs to audit (default: every screen), platform, component library, project phase and constraints, and where to place the audit file in Figma. It shows a short plan and waits for approval before building.
+The skill first asks whether you want a full report or a quick audit. A quick audit posts design-owned findings in chat, with no file and no dev notes, for an internal check while you design. For a full report it also asks for the designs to audit (default: every screen), platform, component library, project phase and constraints, where to place the audit file in Figma, the reviewer and flow names, whether to show or hide dev-owned criteria (default: show), and whether to include the Notes for developers page (default: no). It shows a short plan and waits for approval before building.
 
 ## What it produces
 
-A new Figma file with two pages:
+A new Figma file with one page, and a second if you choose it:
 
-1. **a11y design audit**: the Infinum checklist (60 criteria) filled in, plus an "Issues found" frame of annotated screenshots. It links to the Infinum Accessibility Guidelines file instead of copying it.
-2. **Notes for developers**: dev-owned items (alt text, ARIA, focus order, behaviour) with screenshots.
+1. **a11y design audit**: the Infinum checklist (60 criteria) filled in, built to the same layout every run, with reviewer, flow and error counts in the headers, a short "what to check" line and a WCAG link under every criterion. Below it, an "Issues found" frame as wide as the checklist, with each full screen annotated. Mistakes that come from one shared component, colour or token are reported once as a systemic issue. It links to the Infinum Accessibility Guidelines file instead of copying it.
+2. **Notes for developers** (optional): dev-owned items (alt text, ARIA, focus order, behaviour) written as suggestions to confirm with developers and QA, with screenshots.
 
-Findings use severity labels 🔴 must fix, 🟠 should address, 🔵 consider. Issues are sorted by owner, so dev-owned items go to the developer notes and copy or content issues are left out.
+In the file, severity is a chip (Must fix, Should address, Consider). In chat, a quick audit uses 🔴🟠🔵. Issues are sorted by owner: dev-owned items are shown as "to be reviewed once implemented" (or hidden, if you choose), and copy or content issues are left out.
 
 ## Requirements
 

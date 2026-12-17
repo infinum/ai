@@ -10,13 +10,16 @@ Build or update a web or mobile accessibility audit report (Google Doc) in the I
 
 (Plugin-installed skills are namespaced as `/<plugin>:<skill>`.)
 
-The skill asks whether a report already exists and whether the product is web, mobile, or both, then:
+The skill first checks that the Google Docs and Google Drive connectors are available. It then asks whether a report already exists, whether the product is web, mobile, or both, and what technology it is built with, then:
 
-1. **New report** — collects the key information (client, product, versions or URLs, reviewer, test environments and tools), copies a previous report as the template when one is available, and clears all product-specific content. A fresh report starts with zero issues.
+1. **New report** — collects the key information (client, product, versions or URLs, reviewer, test environments and tools), makes a copy of the Infinum report template, and clears all sample content. A fresh report starts with zero issues.
 2. **Logging issues** — the auditor describes each issue in plain language; the skill turns it into the report's issue template and keeps the severity list, conformance table, counts, and issue numbering in sync.
 3. **Screenshots** — each screenshot sent for an issue gets an annotated copy that circles the affected area.
-4. **Assessment conclusion** — a short prose summary of themes, strengths, and what needs fixing, with no counts and no specific issues.
-5. **VPAT/ACR** — on request, asks which standards the VPAT must cover (WCAG 2.x, Revised Section 508, EN 301 549, or any mix), which WCAG version and levels, and which product types are in scope. It copies the VPAT 2.5Rev template, deletes the sections and cross-references that do not apply, and fills the rest from the audit's conformance table.
+4. **When you say "I'm done"** — the skill checks every issue for gaps (missing fields, screenshots, retest steps, out-of-sync counts), suggests areas you may have overlooked, then drafts which criteria it thinks are Supports and which are Not Applicable. It asks you to confirm or correct those lists, and only then adds them to the doc.
+5. **Assessment conclusion** — a short prose summary of themes, strengths, and what needs fixing, with no counts and no specific issues.
+6. **VPAT/ACR** — on request, asks which standards the VPAT must cover (WCAG 2.x, Revised Section 508, EN 301 549, or any mix), which WCAG version and levels, and which product types are in scope. It copies the VPAT 2.5Rev template, deletes the sections and cross-references that do not apply, and fills the rest from the audit's conformance table. The skill asks at the start whether you want a VPAT. If you do, it reminds you now and then during testing to tell it what the app does well, and uses those notes, together with the failures, in the VPAT's reasons for each rating.
+
+Between sessions, the skill keeps internal working notes (technology, VPAT answer, what the app does well, confirmed Supports and Not Applicable lists) in a separate Google Doc in your own Drive. Do not share that document with the client. To continue an audit, give the skill the report link and it looks for the notes.
 
 The skill never invents findings: it only documents issues the auditor reported, showed, or confirmed in testing.
 

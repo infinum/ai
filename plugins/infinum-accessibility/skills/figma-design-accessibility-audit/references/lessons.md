@@ -10,7 +10,7 @@
 - No format hints / labels / cues; critical instructions buried
 - Missing designs for required states (e.g. video player when video content exists)
 
-**Dev-owned (Notes for developers only, never the audit):**
+**Dev-owned (Notes for developers only if the user chose that page; never a finding in the audit):**
 - Text alternatives of any kind (alt text, accessible names, "make link text more descriptive"). Anything under "Include text alternatives" is a dev note.
 - ARIA roles/states, semantics, headings/landmarks implementation
 - Focus order, focus trap, Esc handling, focus return, tab order
@@ -51,7 +51,10 @@
 ## Scope and structure rules
 
 - Audit all frames, not a representative sample.
-- Keep all 60 guidelines. Passing ones: one generic "Passes" line. Do not show specific passing examples.
+- Keep all 60 guidelines, unless the user chose to hide the dev-owned ones. Passing ones: one generic "Passes" line. Do not show specific passing examples.
 - Do not show "pass" noise in Issues found; examples are for real issues only.
+- Issues found shows each full screen as designed, titled with its real frame name.
+- A repeated mistake from one component, colour or token is one systemic issue, named once with the count of affected screens, not repeated per screen.
+- No emoji in the Figma file: severity is a chip. Emoji stay in chat output only.
 - Remove callouts when the user says an item is dev-only, irrelevant or wrong, and update the matching checklist finding and the dev notes.
 - When a checklist item loses its last finding, replace it with the generic pass so the criterion stays.
