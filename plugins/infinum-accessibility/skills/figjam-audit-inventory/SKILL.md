@@ -16,7 +16,7 @@ It is the tracker that sits next to `accessibility-internal-qa` and `accessibili
 - Never put the checklist items in without the user's confirmation. The suggestions below come from past audit boards and are a starting point only.
 - Do not tick any checkbox. Every checklist starts unchecked. Only the reviewers tick them.
 - Do not put client names in your own examples. Use only names the user gave you.
-- Do not create or move anything outside this audit's board: the one you created, or the existing one the user gave you. On an existing board, keep every tick, note and sticky the team added. Do not change the three example boards or any other file.
+- Do not create or move anything outside this audit's board: the one you created, or the existing one the user gave you. On an existing board, keep every tick, note and sticky the team added. Do not change any other file, including the boards of past audits.
 - AI data reminder: before the user sends screenshots, tell them once to make sure the client agreement allows sharing the screens with an AI tool, and to leave out screens with real personal data.
 
 Load `figma-use` and `figma-use-figjam` (the `figma-use-figjam` skill, or if it is not installed, the MCP resource `skill://figma/figma-use-figjam/SKILL.md`) before any `use_figma` call. Pass both names in `skillNames` (prefix `resource:` for a skill loaded from the MCP resource). Call `create_session` for the board, new or existing, before reading or editing it.
@@ -129,12 +129,12 @@ By default `get_screenshot` returns a URL to download. If there is no shell, or 
 Follow the layout of the past audit boards. One **section per flow**, white fill, named after the flow. Inside the section:
 
 - A heading text for the flow (size 40) at the top left (x 60, y 60).
-- Screens in a grid, up to five screens per row. Each screen has:
+- Screens in a grid, up to five columns per row. Each screen has:
   - its name as text (size 24) above the screenshot,
   - the checklist as a vertical stack of checkbox items (52 px pitch) to the left of the screenshot,
   - the screenshot as a rectangle, 476 px tall, as wide as the image's aspect ratio gives (for long scrolling captures, see "Tall and wide screenshots").
 - Column pitch 576 px (checklist at x = 60 + 576 × column, screenshot 270 px to its right). Row pitch 618 px. The first row's screen names sit at y 158, the checklists and screenshots start at y 202.
-- Section width = 576 × columns + 30. Section height = 746 for one row, plus 618 for each extra row.
+- Section width = 576 × the columns used in the widest row + 30. Section height = 746 for one row, plus 618 for each extra row.
 - Sections stack vertically in the order of the flows with a 160 px gap. When a flow grows, resize its section and move the sections below it.
 - For a board with both mobile and web, make two groups of sections, with `App · <flow>` and `Web · <flow>` as section names, with the app group first.
 - Name every screenshot rectangle `<Flow> – <Screen>`, so the board can be re-read and extended later.
@@ -148,9 +148,9 @@ Fit checks, learned from testing:
 
 ### Tall and wide screenshots
 
-- **Wide** (a web page in one viewport): give it the same 476 px height and let it be wider, and skip one column for it so the next checklist does not overlap.
+- **Columns per screen**: a screen takes `ceil((270 + screenshot width + 24) / 576)` columns, so the next checklist does not overlap. A phone screen (about 220 px wide) takes one column. A tablet screen (3:4, about 357 px) and a tall capture (320 px) take two. A landscape phone or a web page in one viewport (about 850 to 1030 px) takes two or three. If the screenshot sits further right because of long labels, use that distance instead of 270.
+- **Wide** (a web page in one viewport, a landscape screen): give it the same 476 px height and let it be wider.
 - **Tall** (a full-page or long scrolling capture, more than 2.5 times as tall as it is wide): at 476 px tall it would be an unreadable strip. Make it 320 px wide and as tall as its aspect ratio gives. For example, 1440 × 6000 becomes 320 × 1333.
-  - Use a column pitch of 676 px in that section, so the next checklist does not overlap. The section width is then 676 × columns + 30.
   - The row pitch is the tallest screenshot or checklist in that row plus 142 px. The section height is 202 px, plus the pitch of every row except the last, plus the tallest item in the last row, plus 68 px.
   - If it would be more than 1600 px tall, ask the user whether to keep the full page or show only the top part. To show the top part, crop a copy of the file before the upload and never change the original. Without file access, keep the full page or ask the user for a shorter capture.
 

@@ -12,7 +12,7 @@ Build or update a web or mobile accessibility audit report (Google Doc) in the I
 
 The skill first checks that the Google Docs and Google Drive connectors are available. It then asks whether a report already exists, whether the product is web, mobile, or both, and what technology it is built with, then:
 
-1. **New report** — collects the key information (client, product, versions or URLs, reviewer, test environments and tools), copies a previous report as the template when one is available, and clears all product-specific content. A fresh report starts with zero issues.
+1. **New report** — collects the key information (client, product, versions or URLs, reviewer, test environments and tools), makes a copy of the Infinum report template, and clears all sample content. A fresh report starts with zero issues.
 2. **Logging issues** — the auditor describes each issue in plain language; the skill turns it into the report's issue template and keeps the severity list, conformance table, counts, and issue numbering in sync.
 3. **Screenshots** — each screenshot sent for an issue gets an annotated copy that circles the affected area.
 4. **When you say "I'm done"** — the skill checks every issue for gaps (missing fields, screenshots, retest steps, out-of-sync counts), suggests areas you may have overlooked, then drafts which criteria it thinks are Supports and which are Not Applicable. It asks you to confirm or correct those lists, and only then adds them to the doc.

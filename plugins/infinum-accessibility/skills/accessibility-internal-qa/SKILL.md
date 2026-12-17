@@ -68,9 +68,9 @@ Field rules:
 
 Always show the tickets in chat first, as copy-paste text. Then follow the user's answer to "What to do with the tickets" from Start:
 
-- **Keep in chat** (or no answer): stop after the copy-paste tickets. Do not mention Productive again unless the user brings it up.
+- **Keep in chat**: stop after the copy-paste tickets. Do not mention Productive again unless the user brings it up.
 - **Add to Productive**: continue below.
-- If the user did not answer that question at all and sent the issues in a later message, ask it once after showing the tickets: "Do you want me to add these straight to Productive, or keep them in chat?"
+- If the user did not answer that question at all and sent the issues in a later message, ask it once after showing the tickets: "Do you want me to add these straight to Productive, or keep them in chat?" If there is still no answer, keep the tickets in chat and do not mention Productive again unless the user brings it up.
 - The user can change their mind at any time, in either direction. Switching from Productive to chat, or declining at any step below, ends the Productive flow with nothing created.
 
 Never create anything in Productive before the user has chosen Productive and confirmed the summary below.
@@ -80,7 +80,7 @@ Never create anything in Productive before the user has chosen Productive and co
    - **Where**: the Productive project, and the task list inside it (folder, if there is more than one). Find them with the connector's search and query tools, offer the matching options, and let the user pick. Include a "No task list" option, which places the task directly in the project. Never choose a project or task list yourself.
    - **Who to assign it to**: a person on that project, or nobody. Find people with the connector, never guess a name. If the user says "me", look up the current user.
    - **Title format**: suggest `[Accessibility] <issue title>` and let the user change it. Apply the chosen format to every ticket.
-3. **Confirm before creating.** Show a short summary: number of tickets, project, task list, assignee, and the final title of each ticket. Wait for a clear yes.
+3. **Confirm before creating.** First, if the coverage check has not run in this session, ask whether the user has reported everything. If they have, run the coverage check (see below) and wait for their answer, because it can add tickets. If they have not, wait for the other issues. Then show a short summary: number of tickets, project, task list, assignee, and the final title of each ticket. Wait for a clear yes.
 4. **Check for duplicates.** Before creating, search the chosen project for open tasks with the same title. If there is a likely match, tell the user and ask whether to skip or create it anyway.
 5. **Create the tasks**, one per issue. Load the connector's task creation guidance and the task field description first, and use the fields it gives. Set the title (in the chosen format), the project, the task list, and the assignee. Put the rest in the description, written in Markdown with bold labels (the Productive description does not support headings):
 
