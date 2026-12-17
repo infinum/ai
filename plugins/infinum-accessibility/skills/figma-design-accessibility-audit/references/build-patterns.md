@@ -25,7 +25,7 @@ Legend wording from the template: NO / DOESN'T PASS, YES / PASS, UNCHECKED, NOT 
 
 ## Standard checklist layout
 Every run builds the same layout, so reports look alike. Read it from the template node `518:30382` in the Guidelines file (`get_metadata` for sizes, positions, auto-layout settings, fonts, fills) and reproduce it exactly. Do not restyle it, and do not reorder columns or sections.
-- Header row: title at the left ("A11y Checklist"), flow name at the right ("Flow: <flow>"); under the title "Reviewed by: <name> (design)". Then the source link, the Guidelines link, scope, severity legend and status legend.
+- Header row: title at the left ("A11y Checklist"), flow name at the right ("Flow: <flow>", or "Flows:" with every name, separated by commas); under the title "Reviewed by: <name> (design)". Then the source link, the Guidelines link, scope, severity legend and status legend.
 - Columns left to right: Perceivable, Operable, Understandable, Robust, European Web Accessibility Directive. Column heading text at the left, the number of criteria with an issue in red at the right ("(3)"; "(0)" in the default text colour). The same count sits on each category heading (Adaptable, Distinguishable, ...).
 - Each criterion row, top to bottom: title with the blue `↗`; the grey "what to check" line; the `WCAG 2.2 · N.N.N Name ↗` line(s); then the findings. Passing criteria are dimmed as in the template.
 - Record the measured sizes once (column width, row padding, gaps, font sizes) at the top of the run and reuse them for every column.
